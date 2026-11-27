@@ -1,0 +1,99 @@
+# f_00_Void_tutorialmini.plug
+# JUST READ THIS WHOLE FILE TO UNDERSTAND HOW TO CUSTOMISE THE BUILD!
+# wiak Creation date 17Sep2023; Revision date: 17Dec2025
+# Copyright FirstRib team 31Aug2023+; Licence MIT (aka X11 license)
+# version="0.0.2"; revision="rc1"
+# Can boot result using suitable huge-kernel/00modules/01firmware and FR skeleton initrd
+
+## NOTES:
+# REMEMBER to search for and change timezone relevant script command below
+# You can add as many valid commandlines as you want to this f_plug file.
+# Build includes NetworkManager, so once booted you can run the command:
+# nmtui to 'Activate Connection' to the Internet.
+# For available Void Linux packages refer to: https://voidlinux.org/packages/
+
+# Install packages. Note that here we are using an xarg pipe to force
+# xbps-install not to stop on individual package installation failures
+#
+echo base-minimal ncurses-base file \
+| xargs -n1 xbps-install -Syu
+echo eudev dbus-elogind elogind polkit sudo mesa-dri libgpg-error \
+| xargs -n1 xbps-install -y
+echo xdg-utils binutils snappy curl wget unzip fuse zsync rsync \
+| xargs -n1 xbps-install -y
+echo libnotify bash vpm light brightnessctl chrony \
+| xargs -n1 xbps-install -y  # or maybe use ntpd instead of chrony?
+echo NetworkManager \
+| xargs -n1 xbps-install -y  # includes wpa_supplicant as dependency
+echo font-bh-ttf \
+| xargs -n1 xbps-install -Sy # add more fonts as you want
+echo imv ranger nnn micro git \
+| xargs -n1 xbps-install -y  # add more apps as you want
+
+# enable some key services to start at boot
+ln -s /etc/sv/dbus /etc/runit/runsvdir/default/dbus
+ln -s /etc/sv/NetworkManager /etc/runit/runsvdir/default/NetworkManager
+ln -s /etc/sv/ntpd /etc/runit/runsvdir/default/ntpd  # /etc/sv/nptd is symlink to chronyd
+# ln -s /etc/sv/cupsd /etc/runit/runsvdir/default/cupsd # if cups cups-filters cups-pdf are installed
+
+# set up passwd system
+pwconv
+grpconv
+printf "root\nroot\n" | passwd >/dev/null 2>&1 # Quietly set default root passwd to "root"
+# set root to use /bin/bash
+usermod --shell /bin/bash root
+
+# Give login user spot no-password admin polkit access rights
+mkdir -p /etc/polkit-1/rules/
+cat <<'49POLKIT' > /etc/polkit-1/rules/49-nopasswd-wheel.rules
+polkit.addRule(function(action, subject) {
+    if (subject.user == "spot")
+    {
+        return polkit.Result.YES;
+    }
+});
+49POLKIT
+
+# Set locale to en_US.UTF-8 
+sed -i 's/#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/default/libc-locales
+xbps-reconfigure -f glibc-locales
+
+# Configure autologin
+#
+cp -R /etc/sv/agetty-tty1 /etc/sv/agetty-autologin-tty1
+# In following change 'spot' for 'root' if you want autologin as root
+sed -i 's/GETTY_ARGS.*/GETTY_ARGS="--autologin spot --noclear"/' /etc/sv/agetty-autologin-tty1/conf
+#
+# Use agetty-autologin-tty1 instead of agetty-tty1 
+rm -f /etc/runit/runsvdir/default/agetty-tty1
+ln -s /etc/sv/agetty-autologin-tty1 /etc/runit/runsvdir/default/agetty-autologin-tty1
+touch /etc/sv/agetty-tty1/down
+
+# Some default configs for root and users
+#
+# Set your timezone (change appropriately). Example:
+ln -s /usr/share/zoneinfo/Europe/London /etc/localtime
+#
+# Configure system for multiusers
+#
+mkdir -p ~/Desktop ~/Documents ~/Downloads ~/Music ~/Pictures ~/Public ~/Templates ~/Videos
+cp -af /root/. /etc/skel
+mkdir -p /etc/skel/.config /etc/skel/.cache /etc/skel/.local/share
+#
+# Create user spot and put in wheel group (and more) and give wheel group nopasswd sudo rights
+# similarly add any more users wanted such as user firstrib
+echo '%wheel ALL=(ALL) NOPASSWD: ALL' | (VISUAL="tee -a" visudo) # wheel group added to sudo no password required
+useradd -m -G audio,video,wheel,storage -s /bin/bash spot  # add more groups as appropriate/wanted
+printf "spot\nspot" | passwd spot >/dev/null 2>&1 # Quietly set default spot passwd to "spot"
+#
+# Optional build time add a gui (e.g. Wayland Sway with cups support); modify filename as appropriate
+[ -s /tmp/f_01_Void_tutorialmini_addgui_*.plug ] && . /tmp/f_01_Void_tutorialmini_addgui_*.plug
+d firstrib >/dev/null 2>&1 # Quietly set default firstrib passwd to "firstrib"
+#
+# Create user spot and put in wheel group (and more) and give wheel group nopasswd sudo rights
+echo '%wheel ALL=(ALL) NOPASSWD: ALL' | (VISUAL="tee -a" visudo) # wheel group added to sudo no password required
+useradd -m -G audio,video,wheel,storage -s /bin/bash spot  # add more groups as appropriate/wanted
+printf "spot\nspot" | passwd spot >/dev/null 2>&1 # Quietly set default spot passwd to "spot"
+#
+# Optional build time add a gui (e.g. Wayland Sway with cups support); modify filename as appropriate
+[ -s /tmp/f_01_Void_tutorialmini_addgui*.plug ] && . /tmp/f_01_Void_tutorialmini_addgui*.plug

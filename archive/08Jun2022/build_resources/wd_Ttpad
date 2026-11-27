@@ -1,0 +1,18 @@
+#!/bin/sh
+# https://help.ubuntu.com/community/SynapticsTouchpad
+# https://askubuntu.com/questions/677152/how-to-toggle-xinput-device-prop
+# https://github.com/balena-io/etcher/issues/2191
+
+# synclient TouchpadOff=1  # For other machines that use this instead to disable touchpad (but need to make toggle)
+
+xin=`xinput list | grep 'PS/2'`
+device=`echo $xin | cut -d' ' -f6 | cut -d= -f2`
+#device=13
+state=`xinput list-props "$device" | grep "Device Enabled" | grep -o "[01]$"`
+
+if [ $state == '1' ];then
+  xinput --disable "$device"
+else
+  xinput --enable "$device"
+fi
+echo 256 > /sys/class/backlight/intel_backlight/brightness

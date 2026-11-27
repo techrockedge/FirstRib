@@ -1,0 +1,538 @@
+### START usrlocalbin scripts-------------------------------------------
+
+## start CHROMIUM BROWSER SETUP
+# Remove all of following CHROMIUMXX code section if not using chromium:
+cat <<'DSKCHROMWD' > /usr/share/applications/chromium-firstrib.desktop
+[Desktop Entry]
+Name=Chromium-FirstRib
+GenericName=Web Browser
+Comment=Access the Internet
+Exec=/usr/local/bin/chromium-firstrib %U
+StartupNotify=true
+Terminal=false
+Icon=chromium
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=application/pdf;application/rdf+xml;application/rss+xml;application/xhtml+xml;application/xhtml_xml;application/xml;image/gif;image/jpeg;image/png;image/webp;text/html;text/xml;x-scheme-handler/ftp;x-scheme-handler/http;x-scheme-handler/https;
+Actions=new-window;new-private-window;
+DSKCHROMWD
+cat <<'CHROMIUMWD' > /usr/local/bin/chromium-firstrib
+#!/bin/bash
+# google-chrome script. Modified by wiak 10May2020
+# Copyright (c) 2011 The Chromium Authors. All rights reserved. Use of this source code is governed by a BSD-style license that can be found in the LICENSE file.
+export CHROME_WRAPPER="`readlink -f "$0"`"
+export GNOME_DISABLE_CRASH_DIALOG=SET_BY_GOOGLE_CHROME
+exec < /dev/null
+exec > >(exec cat)
+exec 2> >(exec cat >&2)
+if [ "$USER" == "root" ]  || [ "$LOGNAME" == "root" ];then  # wiak can use either of:
+  exec -a "$0" chromium "$@" --no-sandbox --disable-infobars # ok, but unsupported warning appears (wiak)
+  # xhost +local:; exec -a "$0" su firstrib -c "chromium "$@""  # But should xhost - when finished
+else
+  exec -a "$0" chromium  "$@"
+fi
+CHROMIUMWD
+chmod +x /usr/local/bin/chromium-firstrib
+cat <<'CHROMIUMTOG' > /usr/local/bin/chromium-toggle
+#!/bin/sh
+# chromium-toggle script. By wiak 10May2020. License MIT
+file='chromium-firstrib'
+patt='exec -a "$0" chromium "$@" --no-sandbox'
+if grep -q "# ${patt}" "$file"; then sed -i "s/# ${patt}/${patt}/" "$file"; else sed -i "s/${patt}/# ${patt}/" "$file";fi
+patt='xhost +local'
+if grep -q "# ${patt}" "$file"; then sed -i "s/# ${patt}/${patt}/" "$file"; else sed -i "s/${patt}/# ${patt}/" "$file";fi
+CHROMIUMTOG
+chmod +x /usr/local/bin/chromium-toggle
+
+# Make defaultbrowser for pupdog apps and for xdg-settings use
+ln -s /usr/local/bin/chromium-firstrib /usr/local/bin/defaultbrowser
+xdg-settings set default-web-browser chromium-firstrib.desktop
+## end CHROMIUM BROWSER SETUP
+
+#-----------------------------------------------------------------------
+## INSTALL wd_exit for use by window manager menu or commandline
+cat <<'WDEXIT' > /usr/local/bin/wd_exit
+#!/bin/sh
+# WiakDistro_Exit, by wiak 14May2020; Revision 0.0.5 12Jun2020; Licence: MIT
+version="0.0.5"
+
+# Location variables. Some exported in case needed by later child GUI
+export PROGRAMNAME="wd_exit"
+export PROGRAMHOME="${HOME}"/.config/"${PROGRAMNAME}"
+CFG_NAME="wdexitrc"
+CONFIGFILE="${PROGRAMHOME}"/"${CFG_NAME}"
+plugin="$2"
+
+case "$1" in
+	'-h'|'--help'|'-?') printf "NOTE: The plugin must contain full code replacement of program section 
+'EXEMPLAR PLUGIN CODE START' up to 'EXEMPLAR PLUGIN CODE END' but
+should NOT have any #!/bin/sh header nor be made executable since it
+is simply a list of commands that will be 'sourced' by this
+main wd_exit wrapper script.
+
+IMPORTANT - the plugin code must be valid shell script commands or
+the program will fail. The default code used within wd_exit 
+'EXEMPLAR PLUGIN CODE' section is also an exemplar for any plugin code.
+
+## PLUGIN OPERATION:
+WD_EXIT precedence, highest to lowest, for section MAIN CODE actually 
+used, from options below is: 1, 2, 3, with existing internal code
+(option 4) being default but lowest precedence.
+
+The path of wd_exit.plug that optionally will be used is given by one of
+four methods, for user customisation flexibility:
+1. Second argument on commandline is given (this takes precedence over
+all the other determination methods).
+2. From existence of WDEXITPLUG environmental variable.
+3. From mere existence of plug file called wd_exit.plug in 
+${PROGRAMHOME}/plugins directory. You can always disable this plugin,
+at any time, by renaming it (for example, to NOwd_exit.plug).
+4. If none of the above, lowest precedence, is default code in this
+wd_exit wrapper script (which is for openbox_pcmanfm_systemd).
+
+For useful case 3 above, to be activated any WM_FM_INITSYSTEM.plug
+must be renamed to wd_exit.plug (e.g. using 'mv' command). 
+For example, if you have a wd_exit plugin named jwm_rox_systemd.plug it
+can be 'activated' using command: mv jwm_rox_systemd.plug wd_exit.plug
+or to keep original could simply activate a copy via command: 
+cp -a jwm_roxsystemd.plug wd_exit.plug
+
+## See above notes for optional plugin facility use.
+# Main script usage is:
+wd_exit <command> [optional_plugin_path]
+where command is: exitX|userswitch|autologin|restartX|reboot|poweroff\n";exit 0;;
+	'-v'|'--version') printf "WiakDistro_Exit. Version $version\n";exit 0;;
+	*) :;;
+esac
+
+# if CONFIGFILE exists use it (useful to set up wd_exit environment for different users)
+[ -e "$CONFIGFILE" ] && . "$CONFIGFILE" # e.g. might contain 'mv/rename' wd_exit.plug commands
+##-------------------------------------
+
+# MAIN
+if [ "$plugin" != "" ]; then
+	[ -s "${PROGRAMHOME}"/plugins/"${plugin}" ] && . "${PROGRAMHOME}"/plugins/"${plugin}" || { printf "No such plugin\n"; exit 1; }
+elif [ "$WDEXITPLUG" != "" ]; then
+	# use file name of plugin as stored in set env variable WDEXITPLUG
+	[ -s "${PROGRAMHOME}"/plugins/"${WDEXITPLUG}" ] && . "${PROGRAMHOME}"/plugins/"${WDEXITPLUG}" || { printf "No such plugin\n"; exit 1; }
+elif [ -s "${PROGRAMHOME}"/plugins/wd_exit.plug ]; then
+	[ -s "${PROGRAMHOME}"/plugins/wd_exit.plug ] && . "${PROGRAMHOME}"/plugins/wd_exit.plug || { printf "No such plugin\n"; exit 1; }
+else
+	# if no wd_exit.plug use default openbox_pcmanfm_systemd code below
+	
+########### EXEMPLAR PLUGIN CODE START #########################
+	menu="$1"; gettyowrite='/etc/systemd/system/getty@tty1.service.d/override.conf'
+
+	message(){
+		printf "Are you sure you want to ${1}?
+For NO, press Enter alone to Cancel.
+For YES, save or backup any work in progress you wish, and
+when ready to proceed, press any key followed by Enter: "
+		read choice
+		[ "$choice" == "" ] && exit 0
+	}
+	case "$menu" in
+		"exitX")		[ -e ~/.bash_profile ] && sed -i 's/exec startx/: # startx OFF/' ~/.bash_profile
+						message "exit X session"
+						killall -9 pcmanfm && { sleep 0.5; openbox --exit; }; exit 0;;
+		"userswitch")	if `grep -q 'root' "$gettyowrite"`;then
+							swuser="firstrib"
+							message "restart X session as user $swuser"
+							sudo sed -i 's/root/firstrib/' "$gettyowrite"
+						else
+							swuser="root"
+							message "restart X session as user $swuser"
+							sudo sed -i 's/firstrib/root/' "$gettyowrite"
+						fi
+						sudo systemctl daemon-reload
+						killall -9 pcmanfm && { sleep 0.5; openbox --exit; }; exit 0;;
+		"autologin")	if [ -e "$gettyowrite" ];then
+							sudo mv "$gettyowrite" "${gettyowrite}"OFF
+							printf "autologin is now OFF\n"
+						else 
+							sudo mv "${gettyowrite}"OFF "${gettyowrite}"
+							grep -q 'root' "$gettyowrite" && swuser="root" || swuser="firstrib"
+							printf "autologin $swuser is now ON\n"
+						fi
+						sudo systemctl daemon-reload
+						printf "Press Enter to close this window\n"
+						read;;
+		"restartX")	[ -e ~/.bash_profile ] && sed -i 's/: # startx OFF/exec startx/' ~/.bash_profile
+					message "restart X session according to autologin status"
+					killall -9 pcmanfm && { sleep 0.5; openbox --exit; }; exit 0;;
+		"reboot")	message "reboot your system"
+					sudo killall -9 pcmanfm && { sleep 0.5; systemctl reboot -i; }; exit 0;;
+		"poweroff")	message "shutdown and poweroff"
+					sudo killall -9 pcmanfm && { sleep 0.5; systemctl poweroff -i; }; exit 0;;
+		*) printf "\nusage: wd_exit [userswitch|autologin|restartX|reboot|poweroff]\nPress Enter key to continue "; read;;
+	esac
+########### EXEMPLAR PLUGIN CODE END #########################
+	# NOTE WELL that any wd_exit.plug code should simply contain replacement
+	# code for the lines between "EXEMPLAR PLUGIN CODE START" and "EXEMPLAR PLUGIN CODE END"
+fi
+exit 0
+WDEXIT
+chmod +x /usr/local/bin/wd_exit
+mkdir -p ~/.config/wd_exit/plugins  # run: wd_exit --help for optional plugin usage
+#-----------------------------------------------------------------------
+
+# Install wd_extract for right-click pcmanfm to extract
+# tar, tgz, tar.gz, txz, tar.xz, tar.zst, sfs, squashfs, and deb files
+cat <<'WDEXTRACT' > /usr/local/bin/wd_extract
+#!/bin/bash
+# WeeDog_Extract by wiak 31May20020; Revision 31May2020; Licence: MIT
+version="0.0.1"
+
+case "$1" in
+	'-h'|'--help'|'-?') printf "usage: wd_extract <filename-including-extension>
+Or use via pcmanfm right-click.
+The compressed file/package is extracted into a directory
+that has same name as the package but minus the extension.
+Extractors currently included for tar, tgz/tar.gz, txz/tar.xz, tar.bz2, 
+tar.zst, sfs/squashfs, deb\n";exit 0;;
+	'-v'|'--version') printf "WeeDog_Extract. Version $version\n";exit 0;;
+	*) :;;
+esac
+
+fullpath_pkg="$1"
+pkg_dir="`dirname "$fullpath_pkg"`"
+pkg="`basename "$fullpath_pkg"`"
+ext1="`printf "$pkg" | awk -F. 'NF>1 {print "."$NF}'`"
+ext2="`printf "$pkg" | awk -F. 'NF>2 {print "."$(NF-1)"."$NF}'`"
+ext1_extract_dirname=${pkg%*.*}
+ext2_extract_dirname=${pkg%*.*.*}
+
+end_message(){
+	printf "${1} extraction into ${pkg_dir}/${2} is complete\n"
+	exit 0
+}
+
+none_message(){  # extractor not coded in yet
+	printf "wd_extract has no extractor for package type ${1} yet\n"
+	exit 0
+}
+
+extract_deb(){
+	# already done a cd into relevant extract directory in foot code main
+	mkdir -p "${ext1_extract_dirname}"
+	sudo dpkg-deb -x "$fullpath_pkg" "${ext1_extract_dirname}"
+	sudo dpkg-deb -e "$fullpath_pkg" "${ext1_extract_dirname}"/DEBIAN
+	end_message "deb" "${ext1_extract_dirname}"
+}
+
+extract_sfs(){
+	unsquashfs -d "${ext1_extract_dirname}" "$fullpath_pkg"
+	end_message "$1" "${ext1_extract_dirname}"
+}
+
+extract_tar(){
+	# tar options "$fullpath_pkg" -C ext1_or_ext2_extract_dirname
+	# tar "$1" "$fullpath_pkg" -C "$2" (here, $3 is filetype for end message)
+	mkdir -p "$2"
+	tar "$1" "$fullpath_pkg" -C "$2"
+	end_message "$3" "$2"
+}
+
+# more extractors probably to come...
+
+cd "$pkg_dir"  # where original file is and where extraction directory is created
+case "${ext1}" in
+	'.deb') extract_deb;;
+	'.pet') extract_tar "xzvf" "${ext1_extract_dirname}" "pet";;
+	'.tgz') extract_tar "xzvf" "${ext1_extract_dirname}" "tgz";;  # for newer tar xvf alone would do
+	'.txz') extract_tar "xJvf" "${ext1_extract_dirname}" "txz";;
+	'.tar') extract_tar "xvf" "${ext1_extract_dirname}" "tar";;
+	'.sfs') extract_sfs "sfs";;
+	'.squashfs') extract_sfs "squashfs";;
+		*) :;;
+esac
+case "${ext2}" in
+	'.tar.gz') extract_tar "xzvf" "${ext2_extract_dirname}" "tar.gz";;
+	'.tar.xz') extract_tar "xJvf" "${ext2_extract_dirname}" "tar.xz";;
+	'.tar.bz2') extract_tar "xjvf" "${ext2_extract_dirname}" "tar.bz2";;
+	'.tar.zst') extract_tar "-I zstd -xvf" "${ext2_extract_dirname}" "tar.zst";;
+		*) none_message "other";;
+esac
+
+exit 0
+WDEXTRACT
+chmod +x /usr/local/bin/wd_extract
+#-----------------------------------------------------------------------
+
+# Install wd_light for backlight brightness control
+cat <<'WDLIGHT' > /usr/local/bin/wd_light
+#!/bin/sh
+# C wiak MIT
+# dependency: pacman -Sy light
+light -N 10
+light $1 $2
+exit 0
+WDLIGHT
+chmod +x /usr/local/bin/wd_light
+#-----------------------------------------------------------------------
+
+# Install wd_pactl for pa volume adjust
+cat <<'WDPACTL' > /usr/local/bin/wd_pactl
+#!/bin/sh
+# C wiak MIT
+psink=`pacmd list-sinks | awk '/ * index: / {printf "%s", $3}'`
+case $1 in
+  mutetoggle)
+    pactl set-sink-mute $psink toggle
+  ;;
+  up)
+    pactl set-sink-volume $psink +2%
+  ;;
+  down)
+    pactl set-sink-volume $psink -2%
+  ;;
+esac
+exit 0
+WDPACTL
+chmod +x /usr/local/bin/wd_pactl
+#-----------------------------------------------------------------------
+
+# Install wd_tog_xandr for xrandr Brightness - L:night_full, M:low, R:mid, W:Up/Down
+cat <<'WDTOGXRANDR' > /usr/local/bin/wd_tog_xandr
+#!/bin/sh
+# wiak mod of: 
+# https://askubuntu.com/questions/1003101/how-to-use-xrandr-gamma-for-gnome-night-light-like-usage
+# https://blog.onetwentyseven001.com/more-of-xrandr-or-blue-light-exposure/#.W2ExkRRKjb1
+bright_mode() { 
+  for disp in `xrandr | grep " connected " | awk '{ print$1 }'`; do 
+    xrandr --output $disp --gamma $1 --brightness $2 
+  done }
+
+mkdir -p /tmp/wd_toggles
+case $1 in 
+  full)
+    if [ -e /tmp/wd_toggles/tog_xandr_full ]; then
+      bright_mode 1:1:1 1.0
+      rm -f /tmp/wd_toggles/tog_xandr_full
+    else
+      bright_mode 1:1:0.5 0.7
+      touch /tmp/wd_toggles/tog_xandr_full
+    fi  
+  ;;
+  mid)
+    if [ -e /tmp/wd_toggles/tog_xandr_mid ]; then
+      bright_mode 1:1:1 0.7
+      rm -f /tmp/wd_toggles/tog_xandr_mid
+    else
+      bright_mode 1:1:1 0.5
+      touch /tmp/wd_toggles/tog_xandr_mid
+    fi  
+  ;;
+  low)
+  light -N 10
+#  light -S 20
+    if [ -e /tmp/wd_toggles/tog_xandr_low ]; then
+      bright_mode 1:1:1 0.25
+      rm -f /tmp/wd_toggles/tog_xandr_low
+    else
+      bright_mode 1:1:1 0.25
+      touch /tmp/wd_toggles/tog_xandr_low
+    fi
+  ;;
+  *)
+    if [ -e /tmp/wd_toggles/tog_xandr_other ]; then
+      bright_mode 1:1:1 1.0
+      rm -f /tmp/wd_toggles/tog_xandr_other
+    else
+      bright_mode 1:1:0.5 0.7
+      touch /tmp/wd_toggles/tog_xandr_other
+    fi
+  ;;
+esac
+exit 0
+WDTOGXRANDR
+chmod +x /usr/local/bin/wd_tog_xandr
+#-----------------------------------------------------------------------
+
+# Install wd_mount - simple fs mount utility
+cat <<'WDMOUNT' > /usr/local/bin/wd_mount
+#!/bin/sh
+# wd_mount: Simple... mount tool by wiak. Licence MIT. Created 12Apr2020. Rev 0.0.2 06Jun2020
+case "$1" in
+  '-h'|'--help'|'-?'|'') printf "usage: wd_mount <devicename> (e.g. wd_mount sdb1)>
+Simple mounttool to mount device to /mnt/devicename";exit;;
+esac
+mkdir -p /mnt/"${1}"
+mountpoint -q /mnt/"${1}" || mount /dev/"${1}" /mnt/"${1}"
+mount | grep "${1}"
+exit 0
+WDMOUNT
+chmod +x /usr/local/bin/wd_mount
+#-----------------------------------------------------------------------
+
+# Install default.script for udhcpc wiakwifi use
+mkdir -p /etc/udhcpc /usr/share/udhcpc
+cat <<'DEFAULT' > /etc/udhcpc/default.script
+#!/bin/sh
+# udhcpc script edited by Tim Riker <Tim@Rikers.org>
+# wiak modded with metric fix info from rockedge
+RESOLV_CONF="/etc/resolv.conf"
+
+[ -n "$1" ] || { echo "Error: should be called from udhcpc"; exit 1; }
+
+NETMASK=""
+if command -v ip >/dev/null; then
+	[ -n "$subnet" ] && NETMASK="/$subnet"
+else
+	[ -n "$subnet" ] && NETMASK="netmask $subnet"
+fi
+BROADCAST="broadcast +"
+[ -n "$broadcast" ] && BROADCAST="broadcast $broadcast"
+
+case "$1" in
+	deconfig)
+		echo "Clearing IP addresses on $interface, upping it"
+		if command -v ip >/dev/null; then
+			ip -4 addr flush dev $interface
+			ip link set dev $interface up
+		else
+			ifconfig $interface 0.0.0.0
+		fi
+		;;
+
+	renew|bound)
+		echo "Setting IP address $ip on $interface"
+		if command -v ip >/dev/null; then
+			ip addr add $ip$NETMASK $BROADCAST dev $interface
+		else
+			ifconfig $interface $ip $NETMASK $BROADCAST
+		fi
+
+		if [ -n "$router" ] ; then
+			echo "Deleting routers"
+			while route del default gw 0.0.0.0 dev $interface ; do
+				:
+			done
+
+			metric=0
+			for i in $router ; do
+				echo "Adding router $i"
+				if [ "$subnet" = "255.255.255.255" ]; then
+	# special case for /32 subnets:
+	# /32 instructs kernel to always use routing for all outgoing packets
+	# (they can never be sent to local subnet - there is no local subnet for /32).
+	# Used in datacenters, avoids the need for private ip-addresses between two hops.
+					ip route add $i dev $interface
+				fi
+				route add default gw $i dev $interface metric $metric; metric=$((metric+1))  # fix rockedge/wiak
+			done
+		fi
+
+		# If the file is a symlink somewhere (like /etc/resolv.conf
+		# pointing to /run/resolv.conf), make sure things work.
+		if test -L "$RESOLV_CONF"; then
+			# If it's a dangling symlink, try to create the target.
+			test -e "$RESOLV_CONF" || touch "$RESOLV_CONF"
+		fi
+		realconf=$(readlink -f "$RESOLV_CONF" 2>/dev/null || echo "$RESOLV_CONF")
+		echo "Recreating $realconf"
+		tmpfile="$realconf-$$"
+		> "$tmpfile"
+		[ -n "$domain" ] && echo "search $domain" >> "$tmpfile"
+		for i in $dns ; do
+			echo " Adding DNS server $i"
+			echo "nameserver $i" >> "$tmpfile"
+		done
+		mv "$tmpfile" "$realconf"
+		;;
+esac
+
+exit 0
+DEFAULT
+chmod +x /etc/udhcpc/default.script
+cp -a /etc/udhcpc/default.script /usr/share/udhcpc
+#-----------------------------------------------------------------------
+
+# Install wiakwifi - simple busybox udhcpc WPA network manager
+cat <<'WIAKWIFI' > /usr/local/bin/wiakwifi
+#!/bin/sh
+# wiakwifi: Simple... wifi connect (C) wiak 14Jun2020+ Licence MIT 
+# Created Jun2020; Revised 26feb2022
+progname="wiakwifi"; version=0.0.5; revision=-rc1
+printf "###########You are logged in as USER: %s###########\n" `logname`
+
+if [ "$USER" != "root" ]  || [ "$LOGNAME" != "root" ];then
+	printf "
+You need root user rights to use this utility.
+
+Press Enter to exit this message
+"
+	read
+fi
+# Uncomment the following line if network interfaces need time to become ready
+#printf "Configuring network interfaces. Please wait...\n"; sleep 1
+wpa_driver=""
+# wifi_driver="nl80211"  # uncomment if specific required
+# wifi_driver="wext"
+# wpa_driver="-D${wifi_driver}"  # uncomment if specific required
+case "$1" in
+	'-v'|'--version') printf "$progname ${version}${revision}\n"; exit 0;;
+	'-h'|'--help'|'-?') printf "usage: wiakwifi [reset]\nreset clears existing wifi config\n";exit 0;;
+	'reset') printf "\nAre you sure you want to Reset Internet Connection Settings?
+For NO, press Enter alone to Cancel.
+For YES, press any key followed by Enter: "
+			read choice
+			[ "$choice" = "" ] && exit 0
+			rm -f /root/.wiakwifirc /etc/wpa_supplicant/wpa_supplicant_wdog01.conf;;
+	'reconnect') printf "\nAre you sure you want to Reconnect To Internet?
+For NO, press Enter alone to Cancel.
+For YES, press any key followed by Enter: "
+			read choice
+			[ "$choice" = "" ] && exit 0;;
+esac
+wi_face=""
+[ -s /root/.wiakwifirc ] && . /root/.wiakwifirc 2>/dev/null
+printf "\n"
+if [ "$wi_face" = "" ];then
+	ip link | sed 's/lo:.*/Interface Names->/;/loopback/d;/link/d;s/[1-9]://;s/://;s/<.*//'
+	printf "\nEnter interface name chosen from above for connection: \n"; read wi_face
+	printf "Enter wifi network (SSID) or just press Enter if ethernet: \n"; read wi_ssid
+	printf "Enter wifi password (NONE for Open Network)\nor just press Enter if ethernet: \n"; read wi_key
+	echo "wi_face=\""$wi_face"\"" > /root/.wiakwifirc
+	echo "wi_ssid=\""$wi_ssid"\"" >> /root/.wiakwifirc
+	echo "wi_key=\""$wi_key"\"" >> /root/.wiakwifirc
+fi
+if [ "$wi_ssid" != "" ];then
+	if [ ! -s /etc/wpa_supplicant/wpa_supplicant_wdog01.conf ]; then
+		cp -a /etc/wpa_supplicant/wpa_supplicant.conf /etc/wpa_supplicant/wpa_supplicant_wdog01.conf 2>/dev/null 
+		if [ "$wi_key" != "NONE" ];then
+			wpa_passphrase "$wi_ssid" "$wi_key" >>/etc/wpa_supplicant/wpa_supplicant_wdog01.conf
+		else
+cat > /etc/wpa_supplicant/wpa_supplicant_wdog01.conf << EOF
+network={
+	ssid="$wi_ssid"
+	key_mgmt="$wi_key"
+}
+EOF
+	fi
+	[ -e /tmp/wpaPID ] && kill `</tmp/wpaPID` 2>/dev/null
+	killall wpa_supplicant 2>/dev/null  # reluctant...sojust to make sure
+	sleep 1
+	wpa_supplicant -i "$wi_face" "$wpa_driver" -c /etc/wpa_supplicant/wpa_supplicant_wdog01.conf -B -P /tmp/wpaPID
+fi
+[ -e /tmp/udhcpcPID ] && kill `</tmp/udhcpcPID` 2>/dev/null
+udhcpc -i "$wi_face" -p /tmp/udhcpcPID
+[ $? -eq 0 ] && printf "\n###########Connected to $wi_face $wi_ssid###########\n"
+sleep 1
+exit 0
+WIAKWIFI
+chmod +x /usr/local/bin/wiakwifi
+#-----------------------------------------------------------------------
+
+# Install wd_saveRAM1 for w_changes=RAM1 save persistence
+cat <<'WDSAVERAM1' > /usr/local/bin/wd_saveRAM1
+#!/bin/sh
+...
+WDSAVERAM1
+chmod +x /usr/local/bin/wd_saveRAM1
+#-----------------------------------------------------------------------
+
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/optional/user_utils/wex_scrox64_gifenc_precord.tar.xz -O /wex.tar.xz
+tar xJf /wex.tar.xz && rm /wex.tar.xz
+#-----------------------------------------------------------------------
+### END usrlocalbin scripts---------------------------------------------

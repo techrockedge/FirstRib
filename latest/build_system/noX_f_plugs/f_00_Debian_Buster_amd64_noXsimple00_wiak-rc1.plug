@@ -1,0 +1,30 @@
+# FirstRib Build Plugin: f_00_Debian_Buster_amd64_noXsimple00_wiak-rc1.plug
+# Contributed by: wiak
+# License: MIT; Creation Date: 13May2020; Revision Date: 08Aug2023
+
+# adding repos to /etc/apt/sources.list
+printf 'deb http://deb.debian.org/debian buster main contrib non-free
+#deb-src http://deb.debian.org/debian buster main contrib non-free
+deb http://deb.debian.org/debian-security/ buster/updates main contrib non-free
+#deb-src http://deb.debian.org/debian-security/ buster/updates main contrib non-free
+deb http://deb.debian.org/debian buster-updates main contrib non-free
+#deb-src http://deb.debian.org/debian buster-updates main contrib non-free
+deb http://deb.debian.org/debian buster-backports main contrib non-free
+#deb-src http://deb.debian.org/debian buster-backports main contrib non-free
+' >/etc/apt/sources.list
+
+# you can add as many valid commandlines as you want in here:
+
+apt update
+
+apt install --no-install-recommends linux-image-amd64 -y
+apt install firmware-linux-free -y
+# apt install firmware-iwlwifi -y  # for my laptop wifi
+# currently already in build_firstrib_rootfs script: apt install systemd systemd-sysv -y	# for those wanting default debian behaviour...
+			# you otherwise still need an init system that /sbin/init is symbolic link to...
+			# but start with systemd for testing all going okay at least...
+			
+# NOTE: there are probably other things you need to do here,
+# for example, to install and configure wifi or ethernet network functionality.
+# and to install X, desktop manager, and so on... lots to play with...
+

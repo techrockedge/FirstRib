@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cherrytree>
+  <bookmarks list=""/>
+  <node name="KLU-jam Browser Install" unique_id="1" prog_lang="custom-colors" tags="" readonly="0" nosearch_me="0" nosearch_ch="0" custom_icon_id="0" is_bold="0" foreground="" ts_creation="1674366555" ts_lastsave="1675123014">
+    <rich_text style="italic">(NOTE: This cherrytree file is stored in cherrytree XML format at ~/install_notes.ctd)</rich_text>
+    <rich_text>
+
+</rich_text>
+    <rich_text weight="heavy">INTERNET BROWSER INSTALLATION</rich_text>
+    <rich_text>
+
+No Internet browser is provided by default in base KLU-jam since users tend to have their own preference. However, other editions containing, for example, Firefox (KLU-jamFE) or Chromium (KLU-jamCE) may be released.
+
+Ubuntu now provides the likes of Firefox and Chromium via snap.
+
+In KLU-jam, snapd is purposively not installed (though it can be).
+
+Instead, apt has been configured to install non-snap versions of chromium and firefox via the PPA repositories (note you do not need to open these links and cannot anyway until you install a browser):
+
+For Chromium
+</rich_text>
+    <rich_text link="webs https://launchpad.net/~savoury1/+archive/ubuntu/chromium">https://launchpad.net/~savoury1/+archive/ubuntu/chromium</rich_text>
+    <rich_text>
+
+For Firefox per following link information
+</rich_text>
+    <rich_text link="webs https://www.omgubuntu.co.uk/2022/04/how-to-install-firefox-deb-apt-ubuntu-22-04">https://www.omgubuntu.co.uk/2022/04/how-to-install-firefox-deb-apt-ubuntu-22-04</rich_text>
+    <rich_text>
+
+If you are happy to use these PPA's, to install these packages just requires you to open a root terminal and enter command:
+
+apt update &amp;&amp; apt install firefox
+
+apt update &amp;&amp; apt chromium-browser
+
+Once you have installed whatever you want you should remember to save2flash (for example via FR save on demand w_changes or w_changes1 RAM2 mode). You can later remaster your rootfilesystem/installation-media, by various methods discussed on the forum, if you so wish.
+
+</rich_text>
+  </node>
+  <node name="KLU-jam Release Notes" unique_id="2" prog_lang="custom-colors" tags="" readonly="0" nosearch_me="0" nosearch_ch="0" custom_icon_id="0" is_bold="0" foreground="" ts_creation="1675122296" ts_lastsave="1675123070">
+    <rich_text scale="h3" weight="heavy">The following release notes are in Puppy forum post format so I can easily edit them for the forum.</rich_text>
+    <rich_text>
+
+[color=#FF00FF][/color]For some media, such as Ventoy, QEMU, and SG2D, you can also use savefolder, but you need to label partitions appropriately sometimes. For details about boot media label requirements for iso booting, see this recent post: </rich_text>
+    <rich_text link="webs https://forum.puppylinux.com/viewtopic.php?p=79395#p79395">https://forum.puppylinux.com/viewtopic.php?p=79395#p79395</rich_text>
+    <rich_text>
+[b]--------------------------------------------------------------------------------------------------------------------------------[/b]
+
+[b][size=130]I couldn't wait any longer for a small frugal installable Ubuntu Jammy based distro and wanted full multi-user compatibility, so:[/size][/b]
+
+[size=180]KLU-jam-rc3[/size]
+
+[b][size=130]CHANGES:[/size][/b]
+[color=#800000]1. Includes test initrd to show bootfrom partition in Thunar side panel.
+2. Further size reduction via removal on snapd package. You can re-install with apt if ever needed.
+3. Autologin as root to XFCE desktop.
+4. Save on demand icon (top panel and available in System Menu.
+5. Polished up a lot. Has xfce4: whisker menu, power-manager, clipboard and more
+[b]4. Set your timezone via StartMenu -&gt; SetUp -&gt; Timezone[/b]
+6. Ability to run as normal user instead. For example, to make an autologin as spot to desktop:[/color]
+
+[b][i]First prepare the user switch via: Start Menu -&gt; System -&gt; User Switch
+Choose who you want to next autologin as - root, spot, or firstrib (password is irrelevant).
+Finally, logout with:
+Start Menu -&gt; Log out (and choose Log out option from the pop-up)[/i][/b]
+
+[color=#800000][size=130]Reboots will thereafter continue autologging in as the last user you selected. You can repeat the process at any time to, say, go back to autologin as user root.[/size][/color]
+
+[b]NOTE 1: [/b]Normal users spot and firstrib are in sudo group with special configuration so they do not normally require password for sudo use. If you ever need passwords, by default user:password is root:root, spot:spot and firstrib:firstrib.
+[b]NOTE 2:[/b] I did not include previously discussed dhcpcd5 client (as an addition to existing dhclient) because doing so caused shutdown issues. That means that for some configurations, such as Qemu boot you will likely run into same no ethernet connection issue as previously. The simple workaround is simply to open a terminal and enter command: dhclient eth0 (not required for most boot scenarios, such as Ventoy or normal frugal install via wifi). You can of course arrange to do that command from your rc.local or similar, since it is otherwise a per-session mechanism. The eth-connection problem is caused by Ubuntu NetworkManager's internal dhcp client failing to connect; I have no idea why, but it is not a big deal as it turns out in practice. Installing dhcpcd5 turned out to be a bad idea because it ended up running continuously in the background and caused huge shutdown delay, so I don't advise you to try install that as an intended solution any more.
+[b]NOTE 3:[/b] [color=#FF00FF]If it didn't boot on your machine before, it probably still won't since uses same kernel/modules and firmware as before, which work well on my machines and for Ventoy, SG2D and Qemu booting too.[/color]
+
+[b]NOTE 4: If you boot in save on demand (RAM2) mode, make sure to press the save2ram button on the desktop prior to shutdown. This base KLU-jam distro does not include any autosave at shutdown mechanism. Maybe in a later release, but maybe not since this distro is designed, thanks to Ubuntu and its full multi-user apt capability, to be almost maintenance free for some years apart from occasional apt update/upgrades to savefolder... No constant and continuous weekly auto-builds intended or needed therefore. Just use it and be at peace.[/b]
+
+No f_ build plug at the moment, [size=130][b][color=#008040]but with apt package manager you can make it what you like anyway.[/color][/b][/size]
+
+[b]Includes save on demand (FirstRib initrd RAM2) capability.
+
+Should work fine with all of Normal frugal install, QEMU, Ventoy, and SG2D including persistence modes, without user boot-time intervention.[/b]
+
+[color=#FF8000][b]Thanks rockedge for iso/boot/grub general arrangement, and fredx181 for save2flash user-script, Puppy Linux dimkr kernel-kit build: currently using huge kernel/modules/firmware from recent Puppy Upup jammy.[/b][/color]
+
+KLU-jam can be also be used with persistence on NTFS or FAT32 partitions (with .ucimg w_changes savefile; refer to KLV-Airedale for many a FirstRib-related howto). For savefolder use, w_changes boot parameter should however point to a Linux formatted partition.
+
+[size=130][b]Purposively Does Not Currently Include:[/b][/size]
+
+[i][size=130][b] An Internet browser.[/b][/size][/i]
+
+I see no point in bloating an iso with any browser users may well not want. However, latest base release is smaller than release rc1 (which was 606MiB) so can now add firefox to larger KLU-jamFE release edition, if desired, without excessive bloat really.
+Since fully-Ubuntu-compatible KLU-jam comes with official and complete dpkg/apt package manager (think of it like Quickpet...).
+Ubuntu, however, are now only officially providing the likes of Firefox and Chromium via snap packages. Snapd can be installed on KLU-jam, but it is purposively not installed by default (EDIT: I seem to have accidentally left much of snap in... oh well...). Rather, unofficial but well-trusted PPA's for non-snap versions of both Firefox and Chromium have been registered with apt. For example, to install Firefox, you simply need to open a terminal and (assuming you logged in as user root) enter command:
+
+[code]apt update &amp;&amp; apt install firefox[/code]
+though, personally, I prefer:
+
+[code]apt update &amp;&amp; apt install chromium-browser[/code]
+and run that with --no-sandbox (or I suppose, using run-as-spot script; Actually rc3 now includes Start Menu -&gt; Chromium-spot item that works well once chromium-browser installed via apt. FIrefox works fine anyway once installed).
+
+[size=130][b]Currently Includes:[/b][/size]
+
+[b][color=#008040]1. Cherrytree hierarchical notebook.
+I use this for all my own documentation rather than any html or markup based editor. Main reason is I don't like typing too much and you can simply copy and paste from web pages directly into cherrytree. In KLU-jam I therefore include brief install notes for viewing/editing in cherrytree.
+2. Since KLU-jam is XFCE4-based, it contains many expected utility apps from that, including file manager Thunar, xfce4-terminal, Clipboard manager, Power-manager/battery/backlight-brightness.
+Package xfce4-goodies contains more. See also package list: </rich_text>
+    <rich_text link="webs https://forum.puppylinux.com/viewtopic.php?p=79669#p79669">https://forum.puppylinux.com/viewtopic.php?p=79669#p79669</rich_text>
+    <rich_text>
+3. Mtpaint (also scrot/scrox and xfce4-screenshooter for screenshots)
+4. Pulseaudio and pavucontrol
+5. Wex for audio, video, webcam, screencasts and video recording out of the box!
+Uses ffmpeg backend along with the installed pulseaudio system.
+6. Gifenc-sel (by fredx181) for making gifs out of videos (integrated to work via button in Wex).
+7. Precord for simple audio recording
+8. Geany (for text/code editing)
+9. Git (useful for online archiving)
+10. NetworkManager with nm panel applet
+11. Gtkdialog, yad, gxmessage, for simple GUI scripts and scripting.
+12. Gdmap and UExtract as right-click Thunar actions
+13. rsync, nano, alsautils, lame, pciutils, usbutils, xdg-utils, filemnt
+14. mpv (AV player)
+15. Galculator
+16. Window 'tiling' should work too:
+Tile top &gt; WindowsSuperKey-UParrow etc...[/color][/b]
+</rich_text>
+  </node>
+</cherrytree>

@@ -1,0 +1,36 @@
+# FirstRib Build Plugin: f_00_Ubuntu_bionic_amd64_noXsimple00_wiak-rc1.plug
+# Contributed by: wiak
+# License: MIT; Creation Date: 13May2020; Revision Date: 08Aug2023
+
+# adding repos to /etc/apt/sources.list
+printf 'deb http://archive.ubuntu.com/ubuntu/ bionic main restricted
+deb http://archive.ubuntu.com/ubuntu/ bionic-updates main restricted
+deb http://archive.ubuntu.com/ubuntu/ bionic universe
+deb http://archive.ubuntu.com/ubuntu/ bionic-updates universe
+deb http://archive.ubuntu.com/ubuntu/ bionic multiverse
+deb http://archive.ubuntu.com/ubuntu/ bionic-updates multiverse
+deb http://archive.ubuntu.com/ubuntu/ bionic-backports main restricted universe multiverse
+deb http://security.ubuntu.com/ubuntu bionic-security main restricted
+deb http://security.ubuntu.com/ubuntu bionic-security universe
+deb http://security.ubuntu.com/ubuntu bionic-security multiverse
+# deb-src http://archive.ubuntu.com/ubuntu/ bionic main restricted
+' >/etc/apt/sources.list
+
+# you can add as many valid commandlines as you want in here:
+
+apt update
+
+#apt-get install --no-install-recommends linux-image-4.15.0-58-generic -y
+#apt install linux-firmware -y	# May be able to use a smaller package?
+				# or need more...
+apt install systemd systemd-sysv -y	# for those wanting default debian behaviour...
+			# you otherwise still need an init system that /sbin/init is symbolic link to...
+			# but start with systemd for testing all going okay at least...
+
+# Note that echo -e "root\nroot" doesn't work when dash was shell (unless using busybox echo -e ...)
+# bash is installed already, but I leave it up to user if they want to make that default shell for root
+# printf "root\nroot\n" | passwd >/dev/null 2>&1 # Quietly set default root passwd to "root"
+			
+# NOTE: there are probably other things you need to do here,
+# for example, to install and configure wifi or ethernet network functionality.
+# and to install X, desktop manager, and so on... lots to play with...

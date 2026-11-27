@@ -1,0 +1,20 @@
+#!/bin/sh
+# First find w_bootfrom, which should turn out to be same as w_bootfrom grub config kernel line
+# Could be of form w_bootfrom=LABEL=xxxx or w_bootfrom=UUID=zzzz or w_bootfrom=/mnt/sdXX
+w_bootfrom="`cat /proc/cmdline | cut -d' ' -f2`"
+w_bootfrom=${w_bootfrom#*=}
+
+bootmnt="`findfs ${w_bootfrom%=*} 2>/dev/null | sed 's/dev/mnt/'`"
+from_path="${w_bootfrom##*=}"
+bootstore="${bootmnt}"/"$from_path"
+
+R="/mnt/layers/RAM/upper_changes"
+echo -e "\e[33mSaving upper_changes from RAM to bootstore... Please wait...\e[0m"
+
+# remove anything not wanted to persistence save
+rm -rf ${R}/root/.cache/chromium ${R}/var/cache/pacman ${R}/var/log/journal
+rm -rf "${R}/root/.config/chromium/Default/Service Worker/CacheStorage" "${R}/root/.config/chromium/Default/Service Worker/ScriptCache" "${R}/root/.config/chromium/GrShaderCache" "${R}/root/.config/chromium/ShaderCache" "${R}/root/.config/chromium/Default/GPUCache" "${R}/root/.config/chromium/Default/History Provider Cache"
+
+rsync -av --delete ${R} $bootstore
+echo -e "\e[33mSaving upper_changes from RAM to bootstore... Please wait...\e[0m"
+sync;sync

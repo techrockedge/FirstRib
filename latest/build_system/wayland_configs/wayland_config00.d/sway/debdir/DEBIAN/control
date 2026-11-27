@@ -1,0 +1,12 @@
+Package: sway-notification-center
+Version: 0.12.3-1
+Architecture: amd64
+Maintainer: Matthias Geiger <werdahias@riseup.net>
+Installed-Size: 876
+Depends: libadwaita-1-0 (>= 1.6.1), libc6 (>= 2.38), libcairo2 (>= 1.10.0), libgdk-pixbuf-2.0-0 (>= 2.23.0), libgee-0.8-2 (>= 0.10.1), libglib2.0-0t64 (>= 2.80.0), libgraphene-1.0-0 (>= 1.5.4), libgtk-4-1 (>= 4.16.13), libgtk4-layer-shell0 (>= 1.0.4), libjson-glib-1.0-0 (>= 1.5.2), libpango-1.0-0 (>= 1.14.0), libpulse-mainloop-glib0 (>= 0.99.1), libpulse0 (>= 0.99.1), libwayland-client0 (>= 1.9.91), dconf-gsettings-backend | gsettings-backend, init-system-helpers (>= 1.52)
+Section: x11
+Priority: optional
+Homepage: https://github.com/ErikReider/SwayNotificationCenter
+Description: simple notification daemon for sway
+ A simple notification daemon for sway with a GTK gui for notifications
+ and the control center.

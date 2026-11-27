@@ -1,0 +1,165 @@
+# f_01_Void_tutorialmini_addgui00.plug # version="0.0.2"; revision="rc1"
+# wiak Copyright. Created: 17Sep2023+; Revised: 17Dec2025; Licence MIT
+# You can fetch the latest version of this addon plug for f_00_Void_tutorialmini using:
+# wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/wayland_f_plugs/f_01_Void_tutorialmini_addgui00.plug
+
+## NOTES:
+# You can add as many valid commandlines as you want in here.
+# For sway usage: refer, for example, to https://i3wm.org/docs/userguide.html
+# For differences to i3 usage read: https://github.com/swaywm/sway/wiki/i3-Migration-Guide
+# For configured key bindings: cat ~/.config/sway/config and also check config.d items
+# In the below, 'Mod' means 'Windows key on keyboard'
+# Mod+Enter to open simple terminal (foot --help); Mod+Ctrl+Return: terminal(root); Mod+d: command menu;
+# Mod+Shift+q to kill window; Mod+f to fullscreen window;
+# Mod+Spacebar to toggle floating/tiled window
+# Mod+Shift+x:Shutdown; Mod+Shift+f:filemanager; Mod+Ctrl+f:filemanager(root); Mod+Shift+w:Web Browser
+# Also for extra config details view: .../config.d/100-wiak_global.conf
+# Build includes NetworkManager so best use nmtui 'Activate Connection'
+# Mod+Shift+e: exit to commandline.
+
+# Install packages
+#
+echo gvfs gvfs-mtp \
+| xargs -n1 xbps-install -Sy
+echo blueman bluetui \
+| xargs -n1 xbps-install -y  # optional bluetooth support
+echo mako wofi Waybar fuzzel \
+| xargs -n1 xbps-install -y
+echo wayland-utils wev wtype wl-clipboard wayclip wf-recorder wob wdisplays \
+| xargs -n1 xbps-install -y
+echo swayfx hyprpicker \
+| xargs -n1 xbps-install -y
+echo waylock swaybg swayidle sway-audio-idle-inhibit swayr wlr-randr wdisplays kanshi wlsunset wlogout playerctl autotiling \
+| xargs -n1 xbps-install -y
+echo cantarell-fonts liberation-fonts-ttf font-awesome6 font-fira-ttf font-inconsolata-otf dejavu-fonts-ttf nerd-fonts-symbols-ttf \
+| xargs -n1 xbps-install -Sy
+
+# System Audio/Multimedia
+echo pipewire wireplumber pavucontrol pamixer pulseaudio-utils ffmpeg mpv \
+| xargs -n1 xbps-install -Sy  # Void package pipewire includes wireplumber
+mkdir -p /etc/pipewire/pipewire.conf.d
+ln -s /usr/share/examples/wireplumber/10-wireplumber.conf /etc/pipewire/xpipewire.conf.d/
+mkdir -p /etc/pipewire/pipewire.conf.d
+ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf /etc/pipewire/pipewire.conf.d/
+
+# Applications installed (alter these according to your wishes)
+echo wayvnc gtk-vnc swappy wlclock grim slurp grimshot maim wvkbd \
+| xargs -n1 xbps-install -Sy
+echo imv lxtask foot sakura geany pcmanfm mtpaint gsimplecal-gtk3 \
+| xargs -n1 xbps-install -y
+echo galculator gammastep lxappearance gdmap yad eolie \
+| xargs -n1 xbps-install -y
+
+# For likes of chromium/libreoffice/cherrytree can use the installed am AppImage Manager (refer: am -h)
+#  or install using xbps-install -Sy
+
+# Cups print service
+echo cups cups-filters cups-pdf \
+| xargs -n1 xbps-install -y
+
+# enable some extra key services to start at boot
+ln -s /etc/sv/cupsd /etc/runit/runsvdir/default/cupsd
+
+# Configure autologin
+#
+# Remove this section if not wanting boot straight into wayland sway
+cat <<'AUTOLOGIN' > /etc/profile.d/autologin.sh
+# autologin on tty1
+if [ -z "${WAYLAND_DISPLAY}" ] && [ "${XDG_VTNR}" -eq 1 ]; then
+  dbus-run-session -- sway   # use 'exec ...' here if you don't want back to tty1 on exit
+fi
+AUTOLOGIN
+
+# Some extra default configs for root and users
+#
+mkdir -p $HOME/.config/sway/config.d $HOME/.config/waybar/config.d \
+/usr/share/sway/config.d /usr/local/share/sway/config.d /etc/xdg/waybar/config.d  # in case all needed
+
+# Some extra sway configs
+cat <<'SWAYEXTRACONF' > /usr/local/share/sway/config.d/100-wiak_global.conf
+# START wiak additions
+
+# Run some services
+exec sway-audio-idle-inhibit
+exec foot --server
+exec pipewire
+exec pipewire-pulse
+exec /usr/local/bin/start-up
+#wiak removed for now: exec waypaper --restore
+#wiak removed for now: exec swaync & 
+exec ~/.config/sway/scripts/splash_save.sh
+# Autostart autotiling only on odd numbered workspaces
+exec_always autotiling -w 1 3 5 7 9
+# Desktop notifications
+exec mako
+
+# SET SOME BASIC SWAY VARIABLES
+set $editor geany
+set $filemanager pcmanfm
+set $term sakura
+
+set $menu wofi --show=drun --allow-images --columns=3
+
+#SWAY BINDSYMs
+unbindsym $mod+Return
+bindsym $mod+Return exec $term
+unbindsym $mod+d
+bindsym $mod+d exec $menu
+bindsym $mod+Shift+d exec fuzzel
+bindsym $mod+Shift+x exec wlogout
+bindsym $mod+t exec $editor
+
+# Colour selection pipette
+bindsym $mod+Shift+o exec $term --class hyprpicker --hold -e hyprpicker
+
+# Filemanager (spot)
+bindsym $mod+Shift+f exec $filemanager
+
+# web browser
+set $webbrowser eolie
+bindsym $mod+Shift+w exec $webbrowser
+
+# Configure Network (nmtui)
+bindsym $mod+Shift+n exec 'sakura -x nmtui'
+
+# simple sway commands menu GUI
+bindsym $mod+Shift+m exec foot -e micro ~/.config/sway/cheatsheet.md
+
+# Full Screen video recording (simple, without audio; use own special app if audio required)
+bindsym --no-repeat Ctrl+Shift+r exec wf-recorder -f ~/Videos/recording_$(date +"%Y-%m-%d_%H:%M:%S.mp4")
+# Highlight Area
+bindsym --no-repeat Ctrl+Alt+r exec wf-recorder -g "$$(slurp)" -f ~/Videos/recording_$(date +"%Y-%m-%d_%H:%M:%S.mp4")
+# Stop video recording
+bindsym Ctrl+Shift+Escape exec killall -s SIGINT wf-recorder
+
+# Get full_screenshot
+bindsym Ctrl+Shift+p exec grim ~/Pictures/scrn-$(date +"%Y-%m-%d-%H-%M-%S").png
+# screenclip
+bindsym --no-repeat Ctrl+Alt+p exec slurp | grim -g - ~/Pictures/scrn-$(date +"%Y-%m-%d-%H-%M-%S").png
+
+# Touchpad toggle disable/enable
+bindsym $mod+Shift+z exec ~/.config/sway/scripts/touchpadToggle.sh
+
+# RUN THE FOLLOWING AS ROOT for admin purposes
+bindsym $mod+Ctrl+u exec 'sudo -HE sakura -x dbus-run-session -- gufw-pkexec'
+#or if above not works, use: bindsym $mod+Ctrl+u exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- gufw-pkexec'
+bindsym $mod+Ctrl+f exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- pcmanfm'
+bindsym $mod+Ctrl+t exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- geany'
+bindsym $mod+Ctrl+Return exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- sakura'
+bindsym $mod+Ctrl+g exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- gparted'
+
+# save on demand w_changes=RAM2 mode
+bindsym $mod+Ctrl+s exec 'sudo -HE sakura -x snapmergepuppy'
+
+# END wiak additions
+SWAYEXTRACONF
+# Use above to overwrite earlier mod_Shift commands
+cp -a /usr/local/share/sway/config.d/100-wiak_global.conf $HOME/.config/sway/config.d
+
+# Fetch various config files and default files
+# ... add your own wget or whatever instructions
+
+# Install AppImage Manager (AM) utility. Refer: am -h for usage
+# For example: am -i chromium  # to install chromium AppImage to /opt/chromium and auto-create desktop file am-chromium.desktop
+
+wget -c https://raw.githubusercontent.com/ivan-hc/AM-application-manager/main/INSTALL && chmod a+x ./INSTALL && sudo ./INSTALL

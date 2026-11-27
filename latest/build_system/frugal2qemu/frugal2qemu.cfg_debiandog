@@ -1,0 +1,10 @@
+# Modify these to suit your needs:
+distro=debiandog
+qemu_executable="qemu-system-x86_64"  # qemu executable filename
+q_mem=2G					# RAM allocated to qemu Virtual Machine
+q_vga="std"				    # for example, std, cirrus, or virtio
+q_smp="2"					# 'q' stands for qemu
+q_kernel="live/vmlinuz1"	# filename of kernel used
+q_initrd="live/initrd1.xz"	# filename of initrd used
+q_extras=""					# Empty by default, but can use to extend via firstrib2qemu.cfg file
+

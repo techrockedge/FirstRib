@@ -1,0 +1,9 @@
+#!/bin/sh
+# wd_mount: Simple... mount tool by wiak. Licence MIT. Created 12Apr2020. Rev 0.0.2 06Jun2020
+case "$1" in
+  '-h'|'--help'|'-?'|'') printf "usage: wd_mount <devicename> (e.g. wd_mount sdb1)>
+Simple mounttool to mount device to /mnt/devicename";exit;;
+esac
+mkdir -p /mnt/"${1}"
+mountpoint -q /mnt/"${1}" || mount /dev/"${1}" /mnt/"${1}"
+mount | grep "${1}"

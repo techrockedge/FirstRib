@@ -1,0 +1,11 @@
+# FirstRib Build Plugin: f_00_vzstdperl_amd64_noXsimple00_wiak-rc1.plug
+# Contributed by: wiak
+# License: MIT; Creation Date: 06Aug2023; Revision Date: 06Aug2023
+
+xbps-install -Syu base-minimal eudev wpa_supplicant
+pwconv;grpconv
+printf "root\nroot\n" | passwd >/dev/null 2>&1 # Quietly set default root passwd to "root"
+			
+# NOTE: there are probably other things you need to do here,
+# for example, to install and configure wifi or ethernet network functionality.
+# and to install X, desktop manager, and so on... lots to play with...

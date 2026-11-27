@@ -1,0 +1,566 @@
+# f_00_Void_KLV_OpenBtint2PCMFM_no-kernel_KLteam-alpha1.plug
+# version="0.0.1"; revision="-alpha1"
+# Kennel Linux Void outfitted with a openbox/tint2 desktop and no kernel **uses puppy linux kernel**
+# Creation date 21Dec2021; Revision date: 22Dec2021
+# Copyright Kennel Linux team; Licence MIT
+
+# build this via terminal commands:build_firstrib_rootfs_401rc1.sh
+# export CONNECTION_TIMEOUT=-1  **not needed with v401**
+# ./build_firstrib_rootfs_401rc1.sh void default amd64 f_00_Void_KLV_OpenBtint2PCMFM_no-kernel_KLteam-alpha1.plug
+# Architecture i386 will probably successfully build too as an alternative to amd64
+
+# login is user=root passwd=root
+
+# All the parameters/commandlines can be appropriately changed:
+# Simply comment in or comment out till you have what you desire
+# or add new packages to the xbps-install lists.
+# You can add as many valid commandlines as you want in here.
+#
+# base system
+xbps-install -y base-minimal ncurses-base bash eudev
+xbps-install -y file mc 
+xbps-install -y shadow wpa_supplicant  # needed for most wifi
+xbps-install -y ntfs-3g
+
+# set up passwd system
+pwconv
+grpconv
+printf "root\nroot\n" | passwd >/dev/null 2>&1 # Quietly set default root passwd to "root"
+
+# set root to use /bin/bash
+usermod --shell /bin/bash root
+
+# Set locale to en_US.UTF-8 
+sed -i 's/#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/default/libc-locales
+xbps-reconfigure -f glibc-locales
+
+# Set Bash as shell
+xbps-alternatives --set bash
+
+## --------------------------------------------------------------------------
+## Xorg server, xfce4 Desktop configuration
+
+#xbps-install -y xorg xfce4 xfce4-panel xfce4-plugins compton picom
+#xbps-install -y gvfs yad
+#xbps-install -y gvfs-smb gvfs-mtp gvfs-cdda
+
+## ----------extracted from WDL_Arch64 f_ build plugin:
+## Xorg server, Openbox/tint2/pcmanfm Desktop configuration
+xbps-install -Sy xorg xinit xmessage gxmessage xdg-utils # Arch Linux: xorg-xinit xorg-xmessage
+xbps-install -y openbox tint2 tint2conf pcmanfm psuinfo t2ec
+#xbps-install -y compton picom
+xbps-install -y jgmenu xdotool dejavu-fonts-ttf  # jgmenu will install Python3; Arch Linux: ttf-dejavu
+xbps-install -y gvfs yad
+xbps-install -y gvfs-smb gvfs-mtp gvfs-cdda
+
+# Optional packages
+#
+xbps-install -y vpm lxrandr lxappearance lxterminal lxtask gdmap leafpad gpicview galculator
+xbps-install -y geany gftp rox ffmpeg mtpaint sxiv #xfce4-screenshooter
+#xbps-install -y speedcrunch guvcview  # fox; speedcrunch and octoxbps will install Qt5 core
+xbps-install -y xfburn hexchat-python3 mpv
+
+# Install Audio
+#
+xbps-install -y pulseaudio pulseaudio-utils alsa-plugins-pulseaudio alsa-utils
+ln -s /etc/sv/pulseaudio /etc/runit/runsvdir/default/pulseaudio
+
+# Install Network Manager
+#
+xbps-install -y NetworkManager network-manager-applet
+ln -s /etc/sv/NetworkManager /etc/runit/runsvdir/default/NetworkManager
+
+# Setup autologin on tty1
+#
+cp -a /etc/X11/xinit/xinitrc /root/.xinitrc
+cp -R /etc/sv/agetty-tty1 /etc/sv/agetty-autologin-tty1
+sed -i 's/GETTY_ARGS.*/GETTY_ARGS="--autologin root --noclear"/' /etc/sv/agetty-autologin-tty1/conf  # editing for autologin root
+
+# Arrange to startx in user's .bash_profile (per Arch Wiki)
+# Remove this section if not wanting boot straight into X
+touch ~/.bash_profile
+cat <<'AUTOLOGIN' > /etc/profile.d/autologin.sh
+# autologin on tty1
+if [ -z "$DISPLAY" ] && [ "$(fgconsole)" -eq 1 ]; then
+#  exec startx  # remove the exec if you want back to tty1 on exit X
+startx  # remove the exec if you want back to tty1 on exit X
+fi
+AUTOLOGIN
+
+# Use agetty-autologin-tty1 instead of agetty-tty1 
+rm -f /etc/runit/runsvdir/default/agetty-tty1
+ln -s /etc/sv/agetty-autologin-tty1 /etc/runit/runsvdir/default/agetty-autologin-tty1
+# enable dbus service
+ln -s /etc/sv/dbus /etc/runit/runsvdir/default/dbus
+
+# Auto-editing .xinitrc to use xfce4 instead of twm
+# Because I'm using exec here the script will end there so no xterms started
+#
+# sed -i 's/twm &/exec xfce4-session/' ~/.xinitrc
+
+# ---------------------------------------------- start from WDL_Arch64:
+# Fetch desktop background image and store in ~/.wallpaper. Needs full wget already installed (since using https)
+mkdir -p ~/wallpapers
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/graphics/KLV_Yeti_desktopbg_default.png -O ~/wallpapers/KLV_Yeti_desktopbg_default.png
+# Install wd_extract for right-click pcmanfm to extract
+# tar, tgz, tar.gz, txz, tar.xz, tar.zst, sfs, squashfs, and deb files
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_extract -O /usr/local/bin/wd_extract
+# Install weX, precord, and similar utility apps
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/weX_64.tar.xz -O /weX.tar.xz
+tar xJf wex.tar.xz && rm wex.tar.xz
+ln -s /usr/local/bin/scrox /usr/local/bin/scrot
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/gifenc-sel -O /usr/local/bin/gifenc-sel
+tar xJf gifenc_sel.xz && rm gifenc_sel.tar.xz
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/precord.tar.gz -O /precord.tar.xz
+tar xJf precord.xz && rm precord.tar.xz
+
+## OPENBOX/TINT2/PCMANFM DESKTOP CONFIG
+
+# Auto-editing .xinitrc to use openbox instead of twm
+sed -i 's/twm &/exec openbox-session/' ~/.xinitrc
+
+# The following .desktop files are for openbox startmenu and toggle-show-desktop
+cat <<'MENUBUTTON' > /usr/share/applications/01open-openbox-menu.desktop
+[Desktop Entry]
+Name=OPEN OPENBOX MENU
+
+Icon=start-here.png
+Exec=xdotool key ctrl+alt+space
+Terminal=false
+Type=Application
+MENUBUTTON
+
+# super+d is Msoft windows key + letter d
+cat <<'TOGGLEDESKTOP' > /usr/share/applications/50toggle-show-desktop.desktop
+[Desktop Entry]
+Name=TOGGLE SHOW DESKTOP
+Icon=user-desktop.png
+Exec=xdotool key super+d
+Terminal=false
+Type=Application
+TOGGLEDESKTOP
+
+cat <<'SEARCH' > /usr/share/applications/pcmanfm-search.desktop
+[Desktop Entry]
+Name=Pcmanfm File Search
+Icon=system-search.png
+Exec=pcmanfm -f
+Terminal=false
+Type=Application
+Categories=Utility
+SEARCH
+
+# POPULATE tint2 launcher panel apps2launch folder
+mkdir -p ~/.config/tint2/apps2launch
+# Leaving empty - users can populate their own ~/.config/tint2/apps2launch
+# But recommended to use Tint2 Settings (tint2conf.desktop) instead to
+# add to or remove from what the following taskbar launcher provides:
+if [ ! -e /etc/xdg/tint2/tint2rcWEEDOG ]; then
+  # Make gpicview default app for image types
+  xdg-mime default gpicview.desktop `grep 'MimeType=' /usr/share/applications/gpicview.desktop | sed -e 's/.*=//' -e 's/;/ /g'`
+  # Configure tint2rc to use apps2launch contents in launcher
+  ## Comment IN or Comment OUT the ones you want to appear on tint2 launcher panel
+  sed -i '
+/launcher_item_app/d
+/launcher_tooltip/ a \
+launcher_item_app = /usr/share/applications/01open-openbox-menu.desktop \
+launcher_item_app = /usr/share/applications/50toggle-show-desktop.desktop \
+launcher_item_app = /usr/share/applications/pcmanfm-search.desktop \
+launcher_item_app = /usr/share/applications/speedcrunch.desktop \
+launcher_item_app = /usr/share/applications/osmo.desktop \
+launcher_item_app = /usr/share/applications/pcmanfm.desktop \
+#launcher_item_app = /usr/share/applications/chromium-weedog.desktop \
+launcher_item_app = /usr/share/applications/lxterminal.desktop \
+#launcher_item_app = /usr/share/applications/org.gnome.Screenshot.desktop \
+launcher_item_app = /usr/share/applications/cherrytree.desktop \
+launcher_item_app = /usr/share/applications/leafpad.desktop \
+launcher_item_app = /usr/share/applications/geany.desktop \
+launcher_item_app = /usr/share/applications/pavucontrol.desktop \
+' /etc/xdg/tint2/tint2rc
+  cp -a /etc/xdg/tint2/tint2rc /etc/xdg/tint2/tint2rcWEEDOG  # backup
+fi
+# Note that ~/.config/tint2/tint2rc gets auto-copied from /etc/xdg/tint2/tint2rc first time tint2 is started
+
+# Configure default (/etc/xdg/pcmanfm) pcmanfm.conf
+sed -i '
+s/show_hidden=0/show_hidden=1/ # show hidden files (hey this is weedog!)
+' /etc/xdg/pcmanfm/default/pcmanfm.conf
+
+# root user's main openbox configs stored in /root/.config/openbox
+mkdir -p ~/.config/openbox
+cp -a /etc/xdg/openbox/. ~/.config/openbox/  # This resets/overwrites previous run openbox configs
+
+# Create default openbox keybinding for executing 01open-openbox-menu
+# and modify openbox to use 2 rather than 4 alternative desktops
+if ! grep -q 'super-d' ~/.config/openbox/rc.xml; then
+  sed -i '
+/\/keyboard/ i \
+  <keybind key="C-A-space"><action name="ShowMenu"><menu>root-menu</menu></action></keybind>
+s/number>4/number>2/  # change number of openbox desktops from 4 to 2
+s/keybind key="W-d"/keybind key="super-d"/  # use WindowsKey-d to toggle desktop
+/<font place="MenuItem">/,/font size in points/s/size>.*<\/size>/size>12<\/size>/
+' ~/.config/openbox/rc.xml
+fi
+
+# Overwrite root's copy of original openbox menu.xml to use simple openbox pipe menu (per Arch wiki)
+cat <<'OPENBOXMENU' > ~/.config/openbox/menu.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+<menu id="root-menu" label="Openbox 3">
+  <item label="Lxterminal">
+    <action name="Execute"><execute>lxterminal</execute></action>
+  </item>
+  <item label="Mtpaint">
+    <action name="Execute"><execute>mtpaint</execute></action>
+  </item>
+  <item label="Calculator">
+    <action name="Execute"><execute>speedcrunch</execute></action>
+  </item>
+  <item label="Filemanager">
+    <action name="Execute"><execute>pcmanfm</execute></action>
+  </item>
+  <item label="Leafpad">
+    <action name="Execute"><execute>leafpad</execute></action>
+  </item>
+  <item label="Geany">
+    <action name="Execute"><execute>geany</execute></action>
+  </item>
+  <item label="WebBrowser">
+    <action name="Execute"><execute>chromium-weedog</execute></action>
+  </item>
+  <separator />
+  <item label="userswitch">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit userswitch"</execute></action>
+  </item>
+  <item label="autologin(ON/OFF)">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit autologin"</execute></action>
+  </item>
+  <item label="RestartX">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit restartX"</execute></action>
+  </item>
+  <item label="Reboot">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit reboot"</execute></action>
+  </item>
+  <item label="Shutdown">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit poweroff"</execute></action>
+  </item>
+</menu>
+</openbox_menu>
+OPENBOXMENU
+
+# NOTE RE ADDING BUTTIONS TO TINT2 PANEL:
+# Use tint2conf (tint2 panel manager) to add Panel Items Buttons for w_save (Text wd_s; Left click command wd_saveRAM1) 
+# and Toggle Display resolution (Text T_D; Left click command wd_Tdsply) to tint2 panel
+
+# Modify root's openbox autostart to use tint2+pcmanfm for 
+# bottom-panel+desktop-pinboard_and_wallpaper. 
+# Openbox autostart file has been earlier reset to pacman default if this script has been re-run
+cat <<'AUTOSTART' >> ~/.config/openbox/autostart
+sudo update-menus  # in case of config changes
+exec_lxrandr-autostart
+tint2 &  # start tint2 to auto-create initial ~/.config/tint2/tint2rc from /etc/xdg/tint2/tintrc
+pcmanfm --desktop &  # use pcmanfm for setting wallpapers and to allow desktop icons
+jgmenu_run init  # creates ~/.config/jgmenu/jgmenurc for Start Menu configuration
+#parcellite &
+# volumeicon &  # pacman -Sy volumeicon and uncomment if you want it but taskbar-provided pavucontrol more reliable and less CPU...
+# pulseaudio has earlier been started by systemd for non-root logins # using runit instead
+#[ "$USER" == "root" ] && pulseaudio --start  # ignoring Warning
+# xterm -e sudo wiakwifi  # using: 'systemctl enable wiakwifi' instead
+AUTOSTART
+
+cat <<'JGMENU' > ~/.config/jgmenu/append.csv
+^sep()
+#Exit to prompt,openbox --exit,system-log-out
+#Suspend,systemctl -i suspend,system-log-out
+# using icons in /usr/share/icons/Adwaita 22x22 legacy
+userswitch,xterm -e sh -c "wd_exit userswitch",system-users
+autologin(ON/OFF),xterm -e sh -c "wd_exit autologin",preferences-other
+RstartX,xterm -e sh -c "wd_exit restartX",window-close
+Reboot,xterm -e sh -c "wd_exit reboot",edit-redo
+Poweroff,xterm -e sh -c "wd_exit poweroff",system-shutdown
+JGMENU
+
+# CONFIGURE pcmanfm desktop "pinboard"
+# Below hacks default pcmanfm desktop/pinboard ~/.config/pcmanfm/default/desktop-items-0.conf file
+# NOTE WELL: Can also/alternatively change desktop background image from commandline when pcmanfm is
+# in desktop mode with, for example: pcmanfm --wallpaper-mode center -w /usr/share/pixmaps/archlinux.svg
+mkdir -p ~/.config/pcmanfm/default/
+cat <<'DESKTOPPREF' > ~/.config/pcmanfm/default/desktop-items-0.conf
+[*]
+wallpaper_mode=stretch
+wallpaper_common=1
+wallpaper=/root/wallpapers/wd_Arch_desktopbg_default.png
+desktop_bg=#2797a7
+desktop_fg=#ffffff
+desktop_shadow=#000000
+desktop_font=Sans 12
+show_wm_menu=0
+sort=mtime;ascending;
+show_documents=0
+show_trash=1
+show_mounts=0
+DESKTOPPREF
+
+# Change default libfm.conf configuration to
+# use single click mode
+# don't ask options on launch executable files
+# ask for drag and drop option to use (makes symlinking easy in pcmanfm)
+mv /etc/xdg/libfm/libfm.conf /etc/xdg/libfm/libfm.confORIGINAL  # backup
+cat <<'LIBFMCONF' > /etc/xdg/libfm/libfm.conf
+[config]
+single_click=1
+use_trash=1
+confirm_del=1
+thumbnail_local=1
+thumbnail_max=2048
+drop_default_action=ask
+quick_exec=1
+terminal=lxterminal
+archiver=xarchiv
+
+[ui]
+big_icon_size=48
+small_icon_size=24
+thumbnail_size=128
+pane_icon_size=24
+show_thumbnail=1
+
+[places]
+places_root=1
+LIBFMCONF
+cp -a /etc/xdg/libfm/libfm.conf /etc/xdg/libfm/libfm.confWEEDOG  # make backup incase overwritten
+
+## Add some extra pcmanfm actions
+#  Refer e.g. to: http://www.lxlinux.com/index.html and https://madebits.github.io/#r/linux-pcmanfm-actions.md
+mkdir -p ~/.local/share/file-manager/actions ~/.local/share/applications
+cat <<'BUILDDEB' > ~/.local/share/file-manager/actions/build-deb.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Build .deb
+Name=Build .deb
+Profiles=profile-zero;
+Icon=debian-logo
+
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=sudo make-deb-package %f
+Name=Default profile
+BUILDDEB
+cat <<'RCLICK4TERMINAL' > ~/.local/share/file-manager/actions/openlxterminal.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Terminal Here
+Name=Terminal Here
+Profiles=profile-zero;
+Icon=lxterminal
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=lxterminal --working-directory=%f
+Name=Default profile
+RCLICK4TERMINAL
+cat <<'RCLICK4GDMAP' > ~/.local/share/file-manager/actions/gdmap.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Graphical Disk Map
+Name=Graphical Disk Map
+Profiles=profile-zero;
+Icon=gdmap_icon
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=gdmap -f %f
+Name=Default profile
+RCLICK4GDMAP
+cat <<'RCLICK4FMSEARCH' > ~/.local/share/file-manager/actions/pcmanfmsearch.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=PCMANFM Search
+Name=PCMANFM Search
+Profiles=profile-zero;
+Icon=system-search.png
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=pcmanfm -f
+Name=Default profile
+RCLICK4FMSEARCH
+cat <<'SXIVPLAYGIF' > ~/.local/share/file-manager/actions/sxivplaygif.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=sxiv Play GIF
+Name=sxivPlayGIF
+Profiles=profile-zero;
+Icon=media-playback-start.png
+[X-Action-Profile profile-zero]
+MimeTypes=image/gif
+Exec=sxiv -a %f
+Name=Default profile
+SXIVPLAYGIF
+cat <<'WALLPAPER' > ~/.local/share/file-manager/actions/wallpaper.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Set As Wallpaper
+Name=Set As Wallpaper
+Icon=user-desktop
+Profiles=profile-zero;
+[X-Action-Profile profile-zero]
+MimeTypes=image/*;
+Exec=pcmanfm -w %f
+Name[en]=Default profile
+SelectionCount=1
+WALLPAPER
+
+# Add new mimetypes for sfs and squashfs files
+mkdir -p ~/.local/share/mime/packages
+cat <<'MIMESQUASHFS' > ~/.local/share/mime/packages/squashfs.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-squashfs">
+        <comment>squashfs file</comment>
+        <icon name="application-x-squashfs"/>
+        <glob-deleteall/>
+        <glob pattern="*.squashfs"/>
+        <sub-class-of type="application/octet-stream"/>
+    </mime-type>
+</mime-info>
+MIMESQUASHFS
+cat <<'MIMESFS' > ~/.local/share/mime/packages/sfs.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-squashfs">
+        <comment>sfs file</comment>
+        <icon name="application-x-squashfs"/>
+        <glob-deleteall/>
+        <glob pattern="*.sfs"/>
+        <sub-class-of type="application/octet-stream"/>
+    </mime-type>
+</mime-info>
+MIMESFS
+cat <<'EXT4DAT' > ~/.local/share/mime/packages/dat.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-dat">
+         <comment>ext4 save file</comment>
+         <glob pattern="*.dat"/>
+         <sub-class-of type="application/octet-stream"/>
+  </mime-type>
+</mime-info>
+EXT4DAT
+cat <<'MIMEDEB' > ~/.local/share/mime/packages/deb.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-deb">
+        <comment>deb file</comment>
+        <icon name="application-x-deb"/>
+        <glob-deleteall/>
+        <glob pattern="*.deb"/>
+        <sub-class-of type="application/octet-stream"/>
+    </mime-type>
+</mime-info>
+MIMEDEB
+# make mpv default app for mp4 videos (rather than mplayer)
+if [ "`tail -1 ~/.config/mimeapps.list`" != "video/mp4=mpv.desktop" ]; then
+  cat <<'MPVDEFAULT' >> ~/.config/mimeapps.list
+video/mp4=mpv.desktop
+MPVDEFAULT
+fi
+update-mime-database ~/.local/share/mime
+
+# Might not need the following - see new 10gtkdialogGTK3_filemnt64.sfs instead
+# The following requires 11pupdog64.sfs to be used since needs
+# Terry Becker (SunBurnt) filemnt pup utility
+cat <<'XSQUASHFS' > ~/.local/share/applications/filemnt_beckerSFS.desktop
+[Desktop Entry]
+Type=Application
+Name=filemnt SFS
+Exec=sudo filemnt %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-squashfs
+Terminal=false
+XSQUASHFS
+cat <<'XCDIMAGE' > ~/.local/share/applications/filemnt_beckerCD.desktop
+[Desktop Entry]
+Type=Application
+Name=filemnt CD
+Exec=sudo filemnt %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-cd-image
+Terminal=false
+XCDIMAGE
+cat <<'XDAT' > ~/.local/share/applications/filemnt_beckerDAT.desktop
+[Desktop Entry]
+Type=Application
+Name=filemnt DATA
+Exec=sudo filemnt %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-dat
+Terminal=false
+XDAT
+cat <<'WDEXTRACT' > ~/.local/share/applications/wd_extract.desktop
+[Desktop Entry]
+Type=Application
+Name=WD Extract
+Exec=wd_extract %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-deb;application/x-xz;application/gzip;application/x-bzip2;application/x-tar;application/zstd;application/x-squashfs;
+Terminal=false
+Icon=package-x-generic.png
+WDEXTRACT
+update-desktop-database ~/.local/share/applications
+
+# Horrible but simple hacks to help apps/menus find icons
+# Link from /usr/share/pixmaps since always found there
+#ln -s /usr/share/icons/hicolor/scalable/apps/org.gnome.Screenshot.svg /usr/share/pixmaps/org.gnome.Screenshot.svg 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/apps/tint2.svg /usr/share/pixmaps/tint2.svg 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/apps/tint2conf.svg /usr/share/pixmaps/tint2conf.svg 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/network-wired.png /usr/share/pixmaps/network-wired.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/network-wireless.png /usr/share/pixmaps/network-wireless.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/multimedia-volume-control.png /usr/share/pixmaps/multimedia-volume-control.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-file-manager.png /usr/share/pixmaps/system-file-manager.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/applications-system.png /usr/share/pixmaps/utilities-system-monitor.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-software-update.png /usr/share/pixmaps/system-software-update.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-software-install.png /usr/share/pixmaps/system-software-install.png 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/stock/media/stock_xfburn.svg /usr/share/pixmaps/stock_xfburn.svg 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/preferences-desktop-theme.png /usr/share/pixmaps/preferences-desktop-theme.png
+ln -s /usr/share/icons/Adwaita/48x48/places/user-desktop.png /usr/share/pixmaps/user-desktop.png
+ln -s /usr/share/icons/Adwaita/48x48/legacy/video-display.png /usr/share/pixmaps/video-display.png
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-search.png /usr/share/pixmaps/system-search.png
+ln -s /usr/share/icons/Adwaita/48x48/legacy/audio-speakers.png /usr/share/pixmaps/applications-multimedia.png
+
+# Make them Show and provide missing desktop Icon where necessary
+# Updates may well break this - will have to check later, wiak
+#printf "Icon=utilities-system-monitor\n" >> /usr/share/applications/lstopo.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/lxappearance.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/pcmanfm-desktop-pref.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/lxrandr.desktop
+# ---------------------------------------------- end from WDL_Arch64
+
+## USER CONFIGS: Copy main configs to /etc/skel for all normal users later added
+#
+xbps-install -y sudo
+cp -af /root/. /etc/skel
+mkdir -p /etc/skel/.config /etc/skel/.cache /etc/skel/.local/share
+echo Still some extra to do here re the likes of runit starting pulseaudio
+echo among other user needed config bits and pieces,
+echo so probably a few user-config issues noted as needing fixed here
+
+# Give wheel group nopasswd sudo rights and create weedog as wheel group member
+echo '%wheel ALL=(ALL) NOPASSWD: ALL' | (VISUAL="tee -a" visudo) # wheel group added to sudo no password required
+useradd -m -G wheel -s /bin/bash weedog  # weedog in wheel group so has elevated sudo permissions
+printf "weedog\nweedog\n" | passwd weedog >/dev/null 2>&1 # Quietly set default weedog passwd to "weedog"
+
+# Give wheel group nopasswd sudo rights and create spot as wheel group member
+echo '%wheel ALL=(ALL) NOPASSWD: ALL' | (VISUAL="tee -a" visudo) # wheel group added to sudo no password required
+useradd -m -G wheel -s /bin/bash spot  #spot in wheel group so has elevated sudo permissions
+printf "spot\nspot\n" | passwd spot >/dev/null 2>&1 # Quietly set default spot
+
+# add users to groups
+
+usermod -a -G audio weedog
+usermod -a -G audio spot
+usermod -a -G video weedog
+usermod -a -G video spot
+
+echo "desktop build process finished"

@@ -1,0 +1,33 @@
+# FirstRib Build Plugin: f_00_Devuan_Beowulf_amd64_noXsimple00_wiak-rc1.plug
+# Contributed by: wiak
+# License: MIT; Creation Date: 13May2020; Revision Date: 08Aug2023
+
+# adding repos to /etc/apt/sources.list
+printf 'deb     http://deb.devuan.org/merged beowulf main
+#deb-src http://deb.devuan.org/merged beowulf main
+deb     http://deb.devuan.org/merged beowulf-security main
+#deb-src http://deb.devuan.org/merged beowulf-security main
+deb     http://deb.devuan.org/merged beowulf-updates main
+#deb-src http://deb.devuan.org/merged beowulf-updates main
+deb     http://deb.devuan.org/merged beowulf-backports main
+#deb-src http://deb.devuan.org/merged beowulf-backports main
+' >/etc/apt/sources.list
+
+# You can add as many valid commandlines as you want in here.
+# I don't know beowulf packages so you must amend if necessary
+# since I'm mostly just using debian pkg names here, which may not work...
+# https://pkginfo.devuan.org
+
+apt update
+
+#apt install --no-install-recommends linux-image-amd64 -y
+#apt install firmware-linux-free -y
+# apt install firmware-iwlwifi -y  # for my laptop wifi
+
+# Note that echo -e "root\nroot" doesn't work when dash was shell (unless using busybox echo -e ...)
+# bash is installed already, but I leave it up to user if they want to make that default shell for root
+# printf "root\nroot\n" | passwd >/dev/null 2>&1 # Quietly set default root passwd to "root"
+			
+# NOTE: there are probably other things you need to do here,
+# for example, to install and configure wifi or ethernet network functionality.
+# and to install X, desktop manager, and so on... lots to play with...

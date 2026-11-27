@@ -1,0 +1,192 @@
+set $mod Mod4
+set $term foot
+set $rofi_cmd rofi \
+        -terminal '$term'
+set $menu $rofi_cmd -show combi -combi-modes drun#run -modes combi
+output * bg @BACKGROUND@ fill
+
+    # Start a terminal
+    bindsym $mod+Return exec $term
+
+    # Kill focused window
+    bindsym $mod+Shift+q kill
+
+    # Start your launcher
+    bindsym $mod+d exec $menu
+
+floating_modifier $mod normal
+
+    # Reload the configuration file
+    bindsym $mod+Shift+c reload
+
+    bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+    bindsym $mod+b splith
+    bindsym $mod+v splitv
+
+    bindsym $mod+s layout stacking
+    bindsym $mod+w layout tabbed
+    bindsym $mod+e layout toggle split
+
+    bindsym $mod+f fullscreen
+
+    bindsym $mod+Shift+space floating toggle
+
+    # Move focus to the parent container
+    bindsym $mod+a focus parent
+
+    bindsym $mod+Shift+minus move scratchpad
+
+mode "resize" {
+    # left will shrink the containers width
+    # right will grow the containers width
+    # up will shrink the containers height
+    # down will grow the containers height
+    bindsym $left resize shrink width 10px
+
+    # Return to default mode
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+include ./config.d/*
+
+bindsym {
+    # Capture the currently active output
+    Print       exec grimshot save output
+    # Capture the currently active window
+    Alt+Print   exec grimshot save active
+    # Select and capture a custom rectangular area
+    Ctrl+Print  exec grimshot save area
+}
+
+set $volume_helper_cmd /usr/libexec/sway/volume-helper
+
+# Allow volume controls even if the screen is locked
+bindsym --locked {
+    XF86AudioRaiseVolume exec \
+        $volume_helper_cmd --limit "$volume_limit" --increase "$volume_step"
+    XF86AudioLowerVolume exec \
+        $volume_helper_cmd --limit "$volume_limit" --decrease "$volume_step"
+    XF86AudioMute    exec pactl set-sink-mute @DEFAULT_SINK@ toggle && $volume_helper_cmd
+    XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+}
+
+mode "passthrough" {
+    bindsym $mod+Pause mode default
+}
+bindsym $mod+Pause mode "passthrough"
+
+bar {
+    swaybar_command waybar
+}
+
+# START wiak additions plus some Sofiya additions
+
+# Run some services
+exec sway-audio-idle-inhibit 
+exec pipewire
+exec pipewire-pulse
+exec /usr/local/bin/start-up
+#wiak removed for now: exec waypaper --restore
+#wiak removed for now: exec swaync & 
+exec ~/.config/sway/scripts/splash_save.sh
+# Autostart autotiling only on odd numbered workspaces
+exec_always autotiling -w 1 3 5 7 9
+# Desktop notifications
+exec mako
+
+# SET SOME BASIC SWAY VARIABLES
+set $editor geany
+set $filemanager pcmanfm
+set $term sakura
+
+# Your preferred application menu Wofi, but using fuzzy as launcher
+# Note: pass the final command to swaymsg so that the resulting window can be opened
+# on the original workspace that the command was run on.
+# set $menu dmenu_path | dmenu | xargs swaymsg exec -- 1
+set $menu wofi --show=drun --allow-images --columns=3
+
+#SWAY BINDSYMs
+unbindsym $mod+Return
+bindsym $mod+Return exec $term
+unbindsym $mod+d
+bindsym $mod+d exec $menu
+#wiak fix: unbindsym $mod+Shift+d
+bindsym $mod+Shift+d fuzzel
+bindsym Ctlr+Alt+Delete wlogout
+
+# Kill focused window
+unbindsym $mod+Backspace
+$mod+Backspace kill
+unbindsym $mod+q
+$mod+q kill
+unbindsym $mod+Shift+q
+
+unbindsym $mod+t
+bindsym $mod+t exec $editor
+
+# launcher nwg-drawer
+#wiak remove: bindsym $mod+Shift+d exec nwg-drawer
+
+# Сolor selection pipette
+bindsym $mod+Shift+o exec $term --class hyprpicker --hold -e hyprpicker
+
+# Filemanager  (spot)
+#unbindsym $mod+Shift+f
+bindsym $mod+Shift+f exec $filemanager
+
+# web browser
+set $webbrowser  'firefox-wayland'
+#unbindsym $mod+Shift+w
+bindsym $mod+Shift+w exec $webbrowser
+
+# Configure Network (nmtui)
+#unbindsym $mod+Shift+n
+bindsym $mod+Shift+n exec 'sakura -x nmtui'
+
+# simple sway commands menu GUI
+bindsym $mod+Shift+m exec foot -e micro ~/.config/sway/cheatsheet.md
+ 
+# Notifications (swaync)
+#wiak removed: bindsym $mod+n exec swaync-client -t -sw
+
+# Clipboard
+#wiak removed: bindsym $mod+c exec nwg-clipman
+
+# Screen video recording
+#wiak removed: bindsym $mod+Shift+r exec ~/.config/hypr/scripts/Wofi-record.sh
+
+# Walpaper
+#wiak removed: bindsym $mod+Shift+v exec waypaper
+
+# Virtual keyboard
+#wiak removed: bindsym Alt+k exec wvkbd-mobintl
+
+# Touchpad / disabled
+#unbindsym Alt+Menu
+bindsym Alt+Menu exec ~/.config/sway/scripts/touchpad-disabled.sh
+
+# Touchpad / enabled
+#unbindsym $mod+Menu
+bindsym $mod+Menu exec ~/.config/sway/scripts/touchpad-enabled.sh
+
+# RUN THE FOLLOWING AS ROOT for admin purposes
+#unbindsym $mod+Ctrl+f
+bindsym $mod+Ctrl+b exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- pcmanfm'
+#unbindsym $mod+Ctrl+t
+bindsym $mod+Ctrl+t exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- geany'
+#unbindsym $mod+Ctrl+Return
+bindsym $mod+Ctrl+Return exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- sakura'
+#unbindsym $mod+Ctrl+g
+bindsym $mod+Ctrl+g exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- gparted'
+#unbindsym $mod+Ctrl+u
+bindsym $mod+Ctrl+u exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- gufw-pkexec'
+
+# save on demand w_changes=RAM2 mode
+#unbindsym $mod+Ctrl+s
+bindsym $mod+Ctrl+s exec 'sudo -HE sakura -x snapmergepuppy'
+#or?
+# bindsym $mod+Shift+s exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- sakura -x snapmergepuppy'
+ 
+# END wiak additions

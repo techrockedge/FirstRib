@@ -1,0 +1,16 @@
+21d87f0f4b214cd29e9d6cd99c03efd9  usr/bin/swaync
+60a1ae32d299a9d333a320eda9d06343  usr/bin/swaync-client
+7882b3c695fbbbd2065e3511a3ab7233  usr/lib/systemd/user/swaync.service
+273b750cf0857d713c6ea6f0c369097f  usr/share/bash-completion/completions/swaync
+b82b767abc53000a4206e4a0ff15149f  usr/share/bash-completion/completions/swaync-client
+370a16862655868b5b7d584bfd7ecd6b  usr/share/dbus-1/services/org.erikreider.swaync.service
+446af9152382923c704a641c16322536  usr/share/doc/sway-notification-center/changelog.Debian.gz
+1bb5641fabccc750fb098d6c58cb1407  usr/share/doc/sway-notification-center/copyright
+78ef6876c69062d8ae3e286f1addcbf0  usr/share/fish/vendor_completions.d/swaync-client.fish
+0be4e5ed82b2fe2ba3e50d1b6fb2ef3b  usr/share/fish/vendor_completions.d/swaync.fish
+3c04b97bf6aea43f232cf96637625d48  usr/share/glib-2.0/schemas/org.erikreider.swaync.gschema.xml
+4728eb42050e272e3b7db6f520495da1  usr/share/man/man1/swaync-client.1.gz
+6f910ec446edbcf8a4601502feba39c8  usr/share/man/man1/swaync.1.gz
+626854343a29498e18cfd1efdbc6c86c  usr/share/man/man5/swaync.5.gz
+a92385daef521d793d8408a865e194dd  usr/share/zsh/vendor-completions/_swaync
+7b8f0c597c1568a1e584399e3148684f  usr/share/zsh/vendor-completions/_swaync-client

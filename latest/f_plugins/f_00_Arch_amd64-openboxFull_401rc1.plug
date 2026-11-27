@@ -1,0 +1,824 @@
+# For package ideas, you can refer for example to:
+# https://wiki.archlinux.org/index.php/List_of_applications
+# NOTE that all commandlines in this plugin will be executed within the build chroot.
+
+############ f_00_Arch_amd64-openboxFull.plug
+#    for use with build_firstrib_rootfs_XXX.sh to build:
+# Full(ish) X desktop exemplar for Arch Linux firstrib_rootfs ready for booting
+# After using build_weedog_initramfs and booting, login with user:root password:root
+# Enter wifi details when asked, and then enter command startx
+# Revision for build firstrib_rootfs ver 4.0.1-rc1
+# Revision Date: 30Sept2022
+# Copyright wiak (William McEwan) 30 May 2019+; Licence MIT (aka X11 license)
+
+# Some clean up from previous runs in case build_firstrib_rootfs or
+# make00<distro>XXX being re-run to fetch packages that failed owing
+# to repo timeouts or whatever:
+[ -d /etc/skel ] && rm -rf /etc/skel
+userdel -f weedog
+[ -d /home/weedog ] && rm -rf /home/weedog
+
+# ----------------------------------------------------------------------
+## INSTALL: using Arch official busybox here. Note need full wget since busybox wget can't handle https
+pacman -Syu --noconfirm --needed --disable-download-timeout wget
+# EXPERIMENTAL: Force pacman to use wget -c rather than it's default mode to make more robust against timeouts
+if ! grep -q '^XferCommand = /usr/bin/wget' /etc/pacman.conf; then
+ sed -i '/XferCommand = \/usr\/bin\/wget/a XferCommand = /usr/bin/wget --passive-ftp -c -O %o %u' /etc/pacman.conf
+fi
+
+## INSTALL: some extra packages including wpa_supplicant and busybox for wifi connectivity
+pacman -Sy --noconfirm --needed --disable-download-timeout tzdata systemd-sysvcompat dosfstools mtools procps-ng which wpa_supplicant busybox giblib ntfs-3g
+# Make some network-related applet symlinks for busybox
+cd /usr/bin; ln -s busybox ash 
+# Hopefully not required...: ln -s busybox ip; ln -s busybox route; ln -s busybox ifconfig; ln -s busybox ping; ln -s busybox udhcpc;
+cd ../..
+
+## INSTALL: KERNEL/MODULES/FIRMWARE
+# When pacman installs linux this scripts uses default mkinitcpio option
+# linux install also provides modules required by later WeeDog initramfs build
+pacman -Sy --noconfirm --needed --disable-download-timeout linux linux-firmware
+# Ignore kernel upgrade during future pacman -Syu
+# Note: if desired to upgrade kernel+related-modules you have to do so in initrd as well
+# Surrounding such sed lines with if check, so only done once if script re-run
+if ! grep -q 'IgnorePkg = linux' /etc/pacman.conf; then
+  sed -i '/#IgnorePkg/ a IgnorePkg = linux' /etc/pacman.conf
+fi
+
+##INSTALL: NON-GUI APPS SELECTION (may after need to edit your desktop apps menu)
+# PROBABLY BEST TO TREAT AS ESSENTIAL
+pacman -Sy --noconfirm --needed --disable-download-timeout sudo xdg-utils cpio unzip zstd iproute2 \
+squashfs-tools usleep usbutils gettext \
+alsa-utils pulseaudio pulseaudio-alsa bluez bluez-utils pulseaudio-bluetooth \
+libpng12 libwebp webp-pixbuf-loader librsvg libnewt libisoburn \
+dialog convmv rsync rclone lsof \
+aspell-en sane sxiv nano scrot \
+networkmanager \
+base-devel git cmake avahi nss-mdns v4l-utils python-dbus dpkg
+
+## INSTALL: XORG
+pacman -Sy --noconfirm --needed --disable-download-timeout xorg xorg-xinit gxmessage xorg-xmessage
+if [ ! -e ~/.xinitrc ]; then
+  sed -i '/xterm/d;/xclock/d' /etc/X11/xinit/xinitrc  # remove startup xterms/xclock
+  cp /etc/X11/xinit/xinitrc ~/.xinitrc    # into root home dir for editing
+fi
+# ~/.Xresources for larger xterm fonts
+cat <<'XRESOURCES' > ~/.Xresources
+Xft*antialias: true
+Xft*autohint: true
+XTerm*background: black
+XTerm*foreground: grey
+XTerm*cursorColor: grey
+XTerm.vt100.geometry: 75x25+150
+XTerm*faceName: DejaVu Sans Mono
+XTerm*faceSize: 12
+XRESOURCES
+
+##INSTALL: OPENBOX/TINT2 for bottom panel + related extras:
+pacman -Sy --noconfirm --needed --disable-download-timeout openbox ttf-dejavu archlinux-xdg-menu tint2 xdotool
+
+##INSTALL: EXTRA APPS GUI-MAINLY SELECTION (may after need to edit your desktop apps menu)
+#  SIMPLY REMOVE/ADD TO SUIT YOUR SYSTEM DESIRE (e.g. change browser and so on):
+# First remove pre-created busybox symlinks in case they conflict with any network(manager) packages below
+# Would remove iproute2 symlinks now!... rm -f /usr/bin/ip /usr/bin/route /usr/bin/ifconfig /usr/bin/ping /usr/bin/udhcpc
+
+# ERROR not found any more: hardinfo gdmap
+#python-kivy
+#qt5-base qt5-svg qt5-imageformats qt5ct \
+#hplip xsane simple-scan tesseract \
+#ocrfeeder gimagereader-gtk okular nomacs libreoffice-fresh tigervnc virtualgl \
+#nm-connection-editor cups-pdf
+# need hplip for HP scanners
+pacman -Syu
+echo pavucontrol \
+xterm xdialog yad pcmanfm lightdm lightdm-gtk-greeter \
+lxterminal lxtask lxrandr speedcrunch osmo leafpad geany epdfview mtpaint \
+gftp transmission-gtk gparted xfburn xarchiver \
+gvfs gvfs-mtp gvfs-gphoto2 gvfs-afc gvfs-nfs gvfs-smb gvfs-google \
+python-gobject cherrytree \
+screenfetch gnome-screenshot gnome-packagekit \
+lxappearance \
+gimp inkscape mpv chromium \
+python-kivy \
+qt5-base qt5-svg qt5-imageformats qt5ct \
+hplip xsane simple-scan tesseract \
+ocrfeeder gimagereader-gtk okular nomacs libreoffice-fresh \
+nm-connection-editor cups-pdf hardinfo gdmap \
+| xargs -n1 pacman -S --noconfirm --needed --disable-download-timeout
+
+## INSTALL wd_exit for use by window manager menu or commandline
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_exit -O /usr/local/bin/wd_exit
+# Install wd_extract for right-click pcmanfm to extract
+# tar, tgz, tar.gz, txz, tar.xz, tar.zst, sfs, squashfs, and deb files
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_extract -O /usr/local/bin/wd_extract
+# Install wd_saveRAM1 for w_changes=RAM1 save persistence
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_saveRAM1 -O /usr/local/bin/wd_saveRAM1
+# Install wd_Xdsply scripts for display resolution facilities
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_Tdsply -O /usr/local/bin/wd_Tdsply
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_0dsply -O /usr/local/bin/wd_0dsply
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_1dsply -O /usr/local/bin/wd_1dsply
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_2dsply -O /usr/local/bin/wd_2dsply
+# Install wd_Ttpad script for toggle track pad on/off
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_Ttpad -O /usr/local/bin/wd_Ttpad
+#wiak done in build_firstrib_rootfs: wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/build_resources/wd_mount -O /usr/local/bin/wd_mount
+chmod +x /usr/local/bin/wd_Tdsply /usr/local/bin/wd_0dsply /usr/local/bin/wd_1dsply /usr/local/bin/wd_2dsply /usr/local/bin/wd_Ttpad
+chmod +x /usr/local/bin/wd_exit /usr/local/bin/wd_extract /usr/local/bin/wd_saveRAM1 /usr/local/bin/wd_mount
+mkdir -p ~/.config/wd_exit/plugins  # run: wd_exit --help for optional plugin usage
+
+# Merge/build-in last Arch64 fixes content
+cat <<'EXECDESK' > /usr/bin/exec_desktopfile.awk
+#!/bin/awk -f
+
+BEGIN    {
+FS="=";
+}
+/Exec=/{
+system($2);
+}
+EXECDESK
+chmod +x /usr/bin/exec_desktopfile.awk
+
+cat <<'EXECLXRANDR' > /usr/bin/exec_lxrandr-autostart
+#!/bin/sh
+exec exec_desktopfile.awk ~/.config/autostart/lxrandr-autostart.desktop
+EXECLXRANDR
+chmod +x /usr/bin/exec_lxrandr-autostart
+# ----------------------------------------------------------------------
+
+## Some Basic Configuration
+pwconv # set up passwd system
+grpconv
+printf "root\nroot" | passwd root >/dev/null 2>&1 # Quietly set default root passwd to "root"
+
+# -------------- systemd, basic wifi, X and Desktop --------------------
+# Create systemd override to achieve root autologin (per Arch Wiki)
+# Remove this section if not wanting autologin of root
+mkdir -p /etc/systemd/system/getty@tty1.service.d/
+cat <<'AUTOLOGIN' >/etc/systemd/system/getty@tty1.service.d/override.conf
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --autologin root --noclear %I $TERM
+AUTOLOGIN
+
+# Disable following service if you want to use alternative network manager
+cat <<'WIAKWIFISYSD' >/usr/lib/systemd/system/wiakwifi.service
+[Unit]
+Description=wiakwifi internet connect service
+Wants=network.target
+BindsTo=network-pre.target dbus.service
+After=network-pre.target dbus.service
+Before=network.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wiakwifi
+RemainAfterExit=yes
+TimeoutSec=35
+[Install]
+WantedBy=multi-user.target
+WIAKWIFISYSD
+systemctl enable wiakwifi  # probably required
+
+# Arrange to startx in user's .bash_profile (per Arch Wiki)
+# Remove this section if not wanting boot straight into X
+touch ~/.bash_profile
+if ! grep -q 'graphical.target' ~/.bash_profile; then
+cat <<'USERBASHPROFILE' >> ~/.bash_profile
+if systemctl -q is-active graphical.target && [[ ! $DISPLAY && $XDG_VTNR -eq 1 ]]; then
+  exec startx
+fi
+USERBASHPROFILE
+fi
+
+# Initialise alsa, and systemctl pulseaudio symlinks for later use
+alsactl init  # Do after first boot if not installing on same machine as build
+
+# This is for gtkdialog needs with current Arch64 (may need later change)
+ln -s /usr/lib/libncursesw.so /usr/lib/libtinfo.so.5
+#-----------------------------------------------------------------------
+## OPENBOX/TINT2/PCMANFM DESKTOP CONFIG
+
+# Auto-editing .xinitrc to use openbox instead of twm
+sed -i 's/twm &/exec openbox-session/' ~/.xinitrc
+
+# The following .desktop files are for openbox startmenu and toggle-show-desktop
+cat <<'MENUBUTTON' > /usr/share/applications/01open-openbox-menu.desktop
+[Desktop Entry]
+Name=OPEN OPENBOX MENU
+
+Icon=start-here.png
+Exec=xdotool key ctrl+alt+space
+Terminal=false
+Type=Application
+MENUBUTTON
+
+# super+d is Msoft windows key + letter d
+cat <<'TOGGLEDESKTOP' > /usr/share/applications/50toggle-show-desktop.desktop
+[Desktop Entry]
+Name=TOGGLE SHOW DESKTOP
+Icon=user-desktop.png
+Exec=xdotool key super+d
+Terminal=false
+Type=Application
+TOGGLEDESKTOP
+
+cat <<'SEARCH' > /usr/share/applications/pcmanfm-search.desktop
+[Desktop Entry]
+Name=Pcmanfm File Search
+Icon=system-search.png
+Exec=pcmanfm -f
+Terminal=false
+Type=Application
+Categories=Utility
+SEARCH
+
+cat <<'WIFIRESET' > /usr/share/applications/wiakwifi_reset.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Internet Connect New
+Icon=network-wireless.png
+Comment=Reset Internet connection
+Exec=sudo wd_internet reset
+Terminal=true
+Type=Application
+Categories=Network;System;
+GenericName=wiakwifi_reset
+WIFIRESET
+
+cat <<'RECONNECT' > /usr/share/applications/wiakwifi_reconnect.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Internet Connect or Reconnect
+Icon=network-wireless.png
+Comment=Reconnect to Internet
+Exec=sudo wd_internet reconnect
+Terminal=true
+Type=Application
+Categories=Network;System;
+GenericName=wiakwifi_reconnect
+RECONNECT
+ln -s /usr/local/bin/wiakwifi /usr/local/bin/wd_internet  # change this symlink pointer for other network manager use
+
+# POPULATE tint2 launcher panel apps2launch folder
+mkdir -p ~/.config/tint2/apps2launch
+# Leaving empty - users can populate their own ~/.config/tint2/apps2launch
+# But recommended to use Tint2 Settings (tint2conf.desktop) instead to
+# add to or remove from what the following taskbar launcher provides:
+if [ ! -e /etc/xdg/tint2/tint2rcWEEDOG ]; then
+  # Make gpicview default app for image types
+  xdg-mime default nomacs.desktop `grep 'MimeType=' /usr/share/applications/nomacs.desktop | sed -e 's/.*=//' -e 's/;/ /g'`
+  # Configure tint2rc to use apps2launch contents in launcher
+  ## Comment IN or Comment OUT the ones you want to appear on tint2 launcher panel
+  sed -i '
+/launcher_item_app/d
+/launcher_tooltip/ a \
+launcher_item_app = /usr/share/applications/01open-openbox-menu.desktop \
+launcher_item_app = /usr/share/applications/50toggle-show-desktop.desktop \
+launcher_item_app = /usr/share/applications/pcmanfm-search.desktop \
+#launcher_item_app = /usr/share/applications/galculator.desktop \
+launcher_item_app = /usr/share/applications/speedcrunch.desktop \
+launcher_item_app = /usr/share/applications/osmo.desktop \
+launcher_item_app = /usr/share/applications/pcmanfm.desktop \
+launcher_item_app = /usr/share/applications/chromium-weedog.desktop \
+#launcher_item_app = /usr/share/applications/gftp.desktop \
+launcher_item_app = /usr/share/applications/lxterminal.desktop \
+launcher_item_app = /usr/share/applications/org.gnome.Screenshot.desktop \
+#launcher_item_app = /usr/share/applications/gpicview.desktop \
+launcher_item_app = /usr/share/applications/nomacs.desktop \
+#launcher_item_app = /usr/share/applications/mtpaint.desktop \
+launcher_item_app = /usr/share/applications/gimp.desktop \
+launcher_item_app = /usr/share/applications/org.inkscape.Inkscape.desktop \
+launcher_item_app = /usr/share/applications/cherrytree.desktop \
+launcher_item_app = /usr/share/applications/leafpad.desktop \
+launcher_item_app = /usr/share/applications/geany.desktop \
+#launcher_item_app = /usr/share/applications/libreoffice-startcenter.desktop \
+#launcher_item_app = /usr/share/applications/org.gnome.Packages.desktop \
+launcher_item_app = /usr/share/applications/pavucontrol.desktop \
+#launcher_item_app = /usr/share/applications/pcmanfm-desktop-pref.desktop \
+#launcher_item_app = /usr/share/applications/tint2conf.desktop \
+#launcher_apps_dir = .config/tint2/apps2launch
+' /etc/xdg/tint2/tint2rc
+  cp -a /etc/xdg/tint2/tint2rc /etc/xdg/tint2/tint2rcWEEDOG  # backup
+fi
+# Note that ~/.config/tint2/tint2rc gets auto-copied from /etc/xdg/tint2/tint2rc first time tint2 is started
+
+# Configure default (/etc/xdg/pcmanfm) pcmanfm.conf
+sed -i '
+s/show_hidden=0/show_hidden=1/ # show hidden files (hey this is weedog!)
+' /etc/xdg/pcmanfm/default/pcmanfm.conf
+
+# root user's main openbox configs stored in /root/.config/openbox
+mkdir -p ~/.config/openbox
+cp -a /etc/xdg/openbox/. ~/.config/openbox/  # This resets/overwrites previous run openbox configs
+
+# Create default openbox keybinding for executing 01open-openbox-menu
+# and modify openbox to use 2 rather than 4 alternative desktops
+if ! grep -q 'super-d' ~/.config/openbox/rc.xml; then
+  sed -i '
+/\/keyboard/ i \
+  <keybind key="C-A-space"><action name="ShowMenu"><menu>root-menu</menu></action></keybind>
+s/number>4/number>2/  # change number of openbox desktops from 4 to 2
+s/keybind key="W-d"/keybind key="super-d"/  # use WindowsKey-d to toggle desktop
+/<font place="MenuItem">/,/font size in points/s/size>.*<\/size>/size>12<\/size>/
+' ~/.config/openbox/rc.xml
+fi
+
+# Overwrite root's copy of original openbox menu.xml to use simple openbox pipe menu (per Arch wiki)
+cat <<'OPENBOXMENU' > ~/.config/openbox/menu.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+<menu id="root-menu" label="Openbox 3">
+  <item label="Lxterminal">
+    <action name="Execute"><execute>lxterminal</execute></action>
+  </item>
+  <item label="Screenshot gui">
+    <action name="Execute"><execute>gnome-screenshot --interactive</execute></action>
+  </item>
+  <item label="Screenshot now">
+    <action name="Execute"><execute>gnome-screenshot</execute></action>
+  </item>
+  <item label="Mtpaint">
+    <action name="Execute"><execute>mtpaint</execute></action>
+  </item>
+  <item label="Calculator">
+    <action name="Execute"><execute>speedcrunch</execute></action>
+  </item>
+  <item label="LibreOffice">
+    <action name="Execute"><execute>libreoffice</execute></action>
+  </item>
+  <item label="Filemanager">
+    <action name="Execute"><execute>pcmanfm</execute></action>
+  </item>
+  <item label="Leafpad">
+    <action name="Execute"><execute>leafpad</execute></action>
+  </item>
+  <item label="Geany">
+    <action name="Execute"><execute>geany</execute></action>
+  </item>
+  <item label="WebBrowser">
+    <action name="Execute"><execute>chromium-weedog</execute></action>
+  </item>
+  <separator />
+  <menu id="applications" label="Applications" execute="xdg_menu --format openbox3-pipe --root-menu /etc/xdg/menus/arch-applications.menu" />
+  <separator />
+  <item label="userswitch">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit userswitch"</execute></action>
+  </item>
+  <item label="autologin(ON/OFF)">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit autologin"</execute></action>
+  </item>
+  <item label="RestartX">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit restartX"</execute></action>
+  </item>
+  <item label="Reboot">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit reboot"</execute></action>
+  </item>
+  <item label="Shutdown">
+    <action name="Execute"><execute>xterm -e sh -c "wd_exit poweroff"</execute></action>
+  </item>
+</menu>
+</openbox_menu>
+OPENBOXMENU
+
+# Insert new Settings category into Openbox Pipe Menu
+if ! grep -q 'Arch-Settings' /etc/xdg/menus/arch-applications.menu; then
+  # change menu order, since alphabetical and Audio comes before Sound...
+  sed -i 's/Sound \& Video/Audio \& Video/g' /usr/share/desktop-directories/Arch-Multimedia.directory
+  sed -i '$i \
+  <Menu> \
+    <Name>Settings</Name> \
+    <Directory>Arch-Settings.directory</Directory> \
+    <Include> \
+      <And> \
+        <Category>Settings</Category> \
+        <Not><Category>System</Category></Not> \
+      </And> \
+    </Include> \
+  </Menu> \
+' /etc/xdg/menus/arch-applications.menu
+fi
+
+# NOTE RE ADDING BUTTIONS TO TINT2 PANEL:
+# Use tint2conf (tint2 panel manager) to add Panel Items Buttons for w_save (Text wd_s; Left click command wd_saveRAM1) 
+# and Toggle Display resolution (Text T_D; Left click command wd_Tdsply) to tint2 panel
+
+# Modify root's openbox autostart to use tint2+pcmanfm for 
+# bottom-panel+desktop-pinboard_and_wallpaper. 
+# Openbox autostart file has been earlier reset to pacman default if this script has been re-run
+cat <<'AUTOSTART' >> ~/.config/openbox/autostart
+sudo update-menus  # in case of config changes
+exec_lxrandr-autostart
+tint2 &  # start tint2 to auto-create initial ~/.config/tint2/tint2rc from /etc/xdg/tint2/tintrc
+pcmanfm --desktop &  # use pcmanfm for setting wallpapers and to allow desktop icons
+parcellite &
+# volumeicon &  # pacman -Sy volumeicon and uncomment if you want it but taskbar-provided pavucontrol more reliable and less CPU...
+# pulseaudio has earlier been started by systemd for non-root logins
+[ "$USER" == "root" ] && pulseaudio --start  # ignoring Warning
+# xterm -e sudo wiakwifi  # using: 'systemctl enable wiakwifi' instead
+AUTOSTART
+
+# Fetch desktop background image and store in ~/.wallpaper. Needs full wget already installed (since using https)
+mkdir -p ~/wallpapers
+wget -c https://gitlab.com/weedog/weedoglinux/-/raw/master/graphics/weedog_Arch_desktopbg_default.png -O ~/wallpapers/wd_Arch_desktopbg_default.png
+
+# CONFIGURE pcmanfm desktop "pinboard"
+# Below hacks default pcmanfm desktop/pinboard ~/.config/pcmanfm/default/desktop-items-0.conf file
+# NOTE WELL: Can also/alternatively change desktop background image from commandline when pcmanfm is
+# in desktop mode with, for example: pcmanfm --wallpaper-mode center -w /usr/share/pixmaps/archlinux.svg
+mkdir -p ~/.config/pcmanfm/default/
+cat <<'DESKTOPPREF' > ~/.config/pcmanfm/default/desktop-items-0.conf
+[*]
+wallpaper_mode=stretch
+wallpaper_common=1
+wallpaper=/root/wallpapers/wd_Arch_desktopbg_default.png
+desktop_bg=#2797a7
+desktop_fg=#ffffff
+desktop_shadow=#000000
+desktop_font=Sans 12
+show_wm_menu=0
+sort=mtime;ascending;
+show_documents=0
+show_trash=1
+show_mounts=0
+DESKTOPPREF
+
+# PUT OPTIONAL ICONS ON DESKTOP PINBOARD (this large code chunk can be removed since can easily be done manually by user as described below). Also, if you use catfish search, remove these since catfish conflicts with them.
+# User can right click icon to remove (only symlinks) and/or 
+# create the same manually by opening pcmanfm at Places: Applications and
+# linking chosen icons there to Desktop (or Places: Desktop folder)
+# Users can also drag and drop from pcmanfm filemanager to Desktop to create symlinks to any other stored file
+mkdir -p ~/Desktop
+cat <<'ACCESSORIES' > ~/Desktop/Accessories
+[Desktop Entry]
+Type=Link
+Name=Accessories
+Icon=applications-accessories
+URL=menu://applications/Accessories
+ACCESSORIES
+cat <<'OFFICE' > ~/Desktop/Office
+[Desktop Entry]
+Type=Link
+Name=Office
+Icon=applications-office
+URL=menu://applications/Office
+OFFICE
+cat <<'GRAPHICS' > ~/Desktop/Graphics
+[Desktop Entry]
+Type=Link
+Name=Graphics
+Icon=applications-graphics
+URL=menu://applications/Graphics
+GRAPHICS
+cat <<'MMEDIA' > ~/Desktop/Multimedia
+[Desktop Entry]
+Type=Link
+Name=Sound & Video
+Icon=applications-multimedia
+URL=menu://applications/Multimedia
+MMEDIA
+cat <<'PROGRAMMING' > ~/Desktop/Development
+[Desktop Entry]
+Type=Link
+Name=Programming
+Icon=applications-development
+URL=menu://applications/Development
+PROGRAMMING
+cat <<'INTERNET' > ~/Desktop/Internet
+[Desktop Entry]
+Type=Link
+Name=Internet
+Icon=applications-internet
+URL=menu://applications/Internet
+INTERNET
+cat <<'DESKSETTINGS' > ~/Desktop/DesktopSettings
+[Desktop Entry]
+Type=Link
+Name=Preferences
+Icon=preferences-desktop
+URL=menu://applications/DesktopSettings
+DESKSETTINGS
+cat <<'SYSTEM' > ~/Desktop/System
+[Desktop Entry]
+Type=Link
+Name=System Tools
+Icon=applications-system
+URL=menu://applications/System
+SYSTEM
+
+# Change default libfm.conf configuration to
+# use single click mode
+# don't ask options on launch executable files
+# ask for drag and drop option to use (makes symlinking easy in pcmanfm)
+mv /etc/xdg/libfm/libfm.conf /etc/xdg/libfm/libfm.confORIGINAL  # backup
+cat <<'LIBFMCONF' > /etc/xdg/libfm/libfm.conf
+[config]
+single_click=1
+use_trash=1
+confirm_del=1
+thumbnail_local=1
+thumbnail_max=2048
+drop_default_action=ask
+quick_exec=1
+terminal=lxterminal
+archiver=xarchiv
+
+[ui]
+big_icon_size=48
+small_icon_size=24
+thumbnail_size=128
+pane_icon_size=24
+show_thumbnail=1
+
+[places]
+places_root=1
+LIBFMCONF
+cp -a /etc/xdg/libfm/libfm.conf /etc/xdg/libfm/libfm.confWEEDOG  # make backup incase overwritten
+
+## Add some extra pcmanfm actions
+#  Refer e.g. to: http://www.lxlinux.com/index.html and https://madebits.github.io/#r/linux-pcmanfm-actions.md
+mkdir -p ~/.local/share/file-manager/actions ~/.local/share/applications
+cat <<'BUILDDEB' > ~/.local/share/file-manager/actions/build-deb.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Build .deb
+Name=Build .deb
+Profiles=profile-zero;
+Icon=debian-logo
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=sudo make-deb-package %f
+Name=Default profile
+BUILDDEB
+cat <<'RCLICK4TERMINAL' > ~/.local/share/file-manager/actions/openlxterminal.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Terminal Here
+Name=Terminal Here
+Profiles=profile-zero;
+Icon=lxterminal
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=lxterminal --working-directory=%f
+Name=Default profile
+RCLICK4TERMINAL
+cat <<'RCLICK4GDMAP' > ~/.local/share/file-manager/actions/gdmap.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Graphical Disk Map
+Name=Graphical Disk Map
+Profiles=profile-zero;
+Icon=gdmap_icon
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=gdmap -f %f
+Name=Default profile
+RCLICK4GDMAP
+cat <<'RCLICK4FMSEARCH' > ~/.local/share/file-manager/actions/pcmanfmsearch.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=PCMANFM Search
+Name=PCMANFM Search
+Profiles=profile-zero;
+Icon=system-search.png
+[X-Action-Profile profile-zero]
+MimeTypes=inode/directory
+Exec=pcmanfm -f
+Name=Default profile
+RCLICK4FMSEARCH
+cat <<'SXIVPLAYGIF' > ~/.local/share/file-manager/actions/sxivplaygif.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=sxiv Play GIF
+Name=sxivPlayGIF
+Profiles=profile-zero;
+Icon=media-playback-start.png
+[X-Action-Profile profile-zero]
+MimeTypes=image/gif
+Exec=sxiv -a %f
+Name=Default profile
+SXIVPLAYGIF
+cat <<'WALLPAPER' > ~/.local/share/file-manager/actions/wallpaper.desktop
+[Desktop Entry]
+Type=Action
+Tooltip=Set As Wallpaper
+Name=Set As Wallpaper
+Icon=user-desktop
+Profiles=profile-zero;
+[X-Action-Profile profile-zero]
+MimeTypes=image/*;
+Exec=pcmanfm -w %f
+Name[en]=Default profile
+SelectionCount=1
+WALLPAPER
+
+# Add new mimetypes for sfs and squashfs files
+mkdir -p ~/.local/share/mime/packages
+cat <<'MIMESQUASHFS' > ~/.local/share/mime/packages/squashfs.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-squashfs">
+        <comment>squashfs file</comment>
+        <icon name="application-x-squashfs"/>
+        <glob-deleteall/>
+        <glob pattern="*.squashfs"/>
+        <sub-class-of type="application/octet-stream"/>
+    </mime-type>
+</mime-info>
+MIMESQUASHFS
+cat <<'MIMESFS' > ~/.local/share/mime/packages/sfs.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-squashfs">
+        <comment>sfs file</comment>
+        <icon name="application-x-squashfs"/>
+        <glob-deleteall/>
+        <glob pattern="*.sfs"/>
+        <sub-class-of type="application/octet-stream"/>
+    </mime-type>
+</mime-info>
+MIMESFS
+cat <<'EXT4DAT' > ~/.local/share/mime/packages/dat.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-dat">
+         <comment>ext4 save file</comment>
+         <glob pattern="*.dat"/>
+         <sub-class-of type="application/octet-stream"/>
+  </mime-type>
+</mime-info>
+EXT4DAT
+cat <<'MIMEDEB' > ~/.local/share/mime/packages/deb.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-deb">
+        <comment>deb file</comment>
+        <icon name="application-x-deb"/>
+        <glob-deleteall/>
+        <glob pattern="*.deb"/>
+        <sub-class-of type="application/octet-stream"/>
+    </mime-type>
+</mime-info>
+MIMEDEB
+# make mpv default app for mp4 videos (rather than mplayer)
+if [ "`tail -1 ~/.config/mimeapps.list`" != "video/mp4=mpv.desktop" ]; then
+  cat <<'MPVDEFAULT' >> ~/.config/mimeapps.list
+video/mp4=mpv.desktop
+MPVDEFAULT
+fi
+update-mime-database ~/.local/share/mime
+
+# Might not need the following - see new 10gtkdialogGTK3_filemnt64.sfs instead
+# The following requires 11pupdog64.sfs to be used since needs
+# Terry Becker (SunBurnt) filemnt pup utility
+cat <<'XSQUASHFS' > ~/.local/share/applications/filemnt_beckerSFS.desktop
+[Desktop Entry]
+Type=Application
+Name=filemnt SFS
+Exec=sudo filemnt %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-squashfs
+Terminal=false
+XSQUASHFS
+cat <<'XCDIMAGE' > ~/.local/share/applications/filemnt_beckerCD.desktop
+[Desktop Entry]
+Type=Application
+Name=filemnt CD
+Exec=sudo filemnt %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-cd-image
+Terminal=false
+XCDIMAGE
+cat <<'XDAT' > ~/.local/share/applications/filemnt_beckerDAT.desktop
+[Desktop Entry]
+Type=Application
+Name=filemnt DATA
+Exec=sudo filemnt %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-dat
+Terminal=false
+XDAT
+cat <<'WDEXTRACT' > ~/.local/share/applications/wd_extract.desktop
+[Desktop Entry]
+Type=Application
+Name=WD Extract
+Exec=wd_extract %f
+Categories=Utility;
+NoDisplay=true
+MimeType=application/x-deb;application/x-xz;application/gzip;application/x-bzip2;application/x-tar;application/zstd;application/x-squashfs;
+Terminal=false
+Icon=package-x-generic.png
+WDEXTRACT
+update-desktop-database ~/.local/share/applications
+
+# Horrible but simple hacks to help apps/menus find icons
+# Link from /usr/share/pixmaps since always found there
+ln -s /usr/share/icons/hicolor/scalable/apps/org.gnome.Screenshot.svg /usr/share/pixmaps/org.gnome.Screenshot.svg 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/apps/tint2.svg /usr/share/pixmaps/tint2.svg 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/apps/tint2conf.svg /usr/share/pixmaps/tint2conf.svg 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/network-wired.png /usr/share/pixmaps/network-wired.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/network-wireless.png /usr/share/pixmaps/network-wireless.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/multimedia-volume-control.png /usr/share/pixmaps/multimedia-volume-control.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-file-manager.png /usr/share/pixmaps/system-file-manager.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/applications-system.png /usr/share/pixmaps/utilities-system-monitor.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-software-update.png /usr/share/pixmaps/system-software-update.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-software-install.png /usr/share/pixmaps/system-software-install.png 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/stock/media/stock_xfburn.svg /usr/share/pixmaps/stock_xfburn.svg 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/preferences-desktop-theme.png /usr/share/pixmaps/preferences-desktop-theme.png
+ln -s /usr/share/icons/Adwaita/48x48/places/user-desktop.png /usr/share/pixmaps/user-desktop.png
+ln -s /usr/share/icons/Adwaita/48x48/legacy/video-display.png /usr/share/pixmaps/video-display.png
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-search.png /usr/share/pixmaps/system-search.png
+
+# Make them Show and provide missing desktop Icon where necessary
+# Updates may well break this - will have to check later, wiak
+printf "Icon=utilities-system-monitor\n" >> /usr/share/applications/lstopo.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/lxappearance.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/pcmanfm-desktop-pref.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/lxrandr.desktop
+#-----------------------------------------------------------------------
+
+## CHROMIUM BROWSER SETUP:
+# Remove all of following CHROMIUMXX code section if not using chromium:
+cat <<'DSKCHROMWD' > /usr/share/applications/chromium-weedog.desktop
+[Desktop Entry]
+Name=Chromium-WeeDog
+GenericName=Web Browser
+Comment=Access the Internet
+Exec=/usr/local/bin/chromium-weedog %U
+StartupNotify=true
+Terminal=false
+Icon=chromium
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=application/pdf;application/rdf+xml;application/rss+xml;application/xhtml+xml;application/xhtml_xml;application/xml;image/gif;image/jpeg;image/png;image/webp;text/html;text/xml;x-scheme-handler/ftp;x-scheme-handler/http;x-scheme-handler/https;
+Actions=new-window;new-private-window;
+DSKCHROMWD
+cat <<'CHROMIUMWD' > /usr/local/bin/chromium-weedog
+#!/bin/bash
+# google-chrome script. Modified by wiak 10May2020
+# Copyright (c) 2011 The Chromium Authors. All rights reserved. Use of this source code is governed by a BSD-style license that can be found in the LICENSE file.
+export CHROME_WRAPPER="`readlink -f "$0"`"
+export GNOME_DISABLE_CRASH_DIALOG=SET_BY_GOOGLE_CHROME
+exec < /dev/null
+exec > >(exec cat)
+exec 2> >(exec cat >&2)
+if [ "$USER" == "root" ]  || [ "$LOGNAME" == "root" ];then  # wiak can use either of:
+  exec -a "$0" chromium "$@" --no-sandbox --disable-infobars # ok, but unsupported warning appears (wiak)
+  # xhost +local:; exec -a "$0" su weedog -c "chromium "$@""  # But should xhost - when finished
+else
+  exec -a "$0" chromium  "$@"
+fi
+CHROMIUMWD
+chmod +x /usr/local/bin/chromium-weedog
+cat <<'CHROMIUMTOG' > /usr/local/bin/chromium-toggle
+#!/bin/sh
+# chromium-toggle script. By wiak 10May2020. License MIT
+file='chromium-weedog'
+patt='exec -a "$0" chromium "$@" --no-sandbox'
+if grep -q "# ${patt}" "$file"; then sed -i "s/# ${patt}/${patt}/" "$file"; else sed -i "s/${patt}/# ${patt}/" "$file";fi
+patt='xhost +local'
+if grep -q "# ${patt}" "$file"; then sed -i "s/# ${patt}/${patt}/" "$file"; else sed -i "s/${patt}/# ${patt}/" "$file";fi
+CHROMIUMTOG
+chmod +x /usr/local/bin/chromium-toggle
+
+# Make defaultbrowser for pupdog apps and for xdg-settings use
+ln -s /usr/local/bin/chromium-weedog /usr/local/bin/defaultbrowser
+xdg-settings set default-web-browser chromium-weedog.desktop
+
+#-----------------------------------------------------------------------
+## USER CONFIGS: Copy main configs to /etc/skel for all normal users later added
+cp -af /root/. /etc/skel
+mkdir -p /etc/skel/.config/systemd/user/default.target.wants /etc/skel/.config/systemd/user/sockets.target.wants
+# enable systemd pulseaudio.service in /etc/skel for new users added 
+ln -s /usr/lib/systemd/user/pulseaudio.service /etc/skel/.config/systemd/user/default.target.wants/pulseaudio.service
+ln -s /usr/lib/systemd/user/pulseaudio.socket /etc/skel/.config/systemd/user/sockets.target.wants/pulseaudio.socket
+
+# Give wheel group nopasswd sudo rights and create weedog as wheel group member
+# PREV (was wrong I think...): groupadd sudo && 
+echo '%wheel ALL=(ALL) NOPASSWD: ALL' | (VISUAL="tee -a" visudo) # wheel group added to sudo no password required
+useradd -m -G wheel -s /bin/bash weedog  # weedog in wheel group so has elevated sudo permissions
+printf "weedog\nweedog" | passwd weedog >/dev/null 2>&1 # Quietly set default weedog passwd to "weedog"
+update-mime-database /home/weedog/.local/share/mime  # not sure if required
+update-desktop-database -v /home/weedog/.local/share/applications  # not sure if required
+
+##----------------------------------------------------------------------
+# EXTRAS PLUGIN:
+# If f_01.plug exists in the original boot directory (or fifth argument
+# to build_firstrib_rootfs script gives f_plugin filename to use,
+# the shell commandlines in it will now be automatically sourced.
+# Note that filename for all build_firstrib plugins must begin with f_
+
+# For lots of good tips on configuring openbox, pcmanfm, tint2 refer to:
+# http://lxlinux.com and https://www.mankier.com/1/pcmanfm
+# https://petermolnar.net/hacking-tint2-panel-weather-cpu-temperature-and-volume-executors/
+# You can add as many other valid commandlines as you want immediately below here:
+
+# Restore busybox network-related links if required
+# If required the following should, I think, be done at very end of 
+# plugin to avoid conflicts with any pacman network-related app installs
+cd /usr/bin; ln -s busybox ip; ln -s busybox route; ln -s busybox ifconfig; ln -s busybox ping; ln -s busybox udhcpc
+cd ../..
+
+
+
+

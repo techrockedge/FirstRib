@@ -1,0 +1,8 @@
+#!/bin/sh
+DSPLY=`cat /tmp/DSPLY`
+echo $DSPLY
+if [ "$DSPLY" == '1' ];then
+  echo 0 > /tmp/DSPLY; xrandr --output eDP-1 --mode 1600x900
+else
+  echo 1 > /tmp/DSPLY; xrandr --output eDP-1 --mode 1280x720
+fi

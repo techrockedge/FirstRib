@@ -1,0 +1,485 @@
+# Default config for swayFX posmotr
+#
+# Copy this to ~/.config/sway/config and edit it to your liking.
+#
+# Read `man 5 sway` for a complete reference.
+
+### Variables
+#mod+q
+
+# Logo key. Use Mod1 for Alt.
+set $mod Mod4
+
+# Home row direction keys, like vim
+set $left h
+set $down j
+set $up k
+set $right l
+
+# Your preferred terminal emulator
+set $term sakura
+
+# Your preferred application launcher Wofi
+# Note: pass the final command to swaymsg so that the resulting window can be opened
+# on the original workspace that the command was run on.
+# set $menu dmenu_path | dmenu | xargs swaymsg exec -- 1
+set $menu wofi --show=drun --allow-images --columns=5
+
+# launcher nwg-drawer
+bindsym $mod+Shift+d exec nwg-drawer
+
+# Сolor selection pipette
+bindsym $mod+Shift+o exec $term --class hyprpicker --hold -e hyprpicker
+
+# Pcmanfm  (spot)
+bindsym $mod+t exec pcmanfm
+
+# START wiak additions
+exec sway-audio-idle-inhibit 
+exec pipewire
+exec pipewire-pulse
+exec /usr/local/bin/start-up
+exec waypaper --restore
+exec swaync & 
+exec ~/.config/sway/scripts/splash_save.sh
+
+# firefox-wayland
+set $browser  'firefox-wayland'
+bindsym $mod+Shift+b exec $browser
+
+# Configure Network (nmtui)
+bindsym $mod+Shift+n exec 'sakura -x nmtui'
+
+bindsym $mod+Shift+f exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- pcmanfm'
+bindsym $mod+Shift+g exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- geany'
+bindsym $mod+Shift+t exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- sakura'
+bindsym $mod+g exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- gparted'
+bindsym $mod+u exec 'sudo env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"  XDG_RUNTIME_DIR=/user/run/0 dbus-run-session -- gufw-pkexec'
+
+# save on demand w_changes=RAM2 mode
+bindsym $mod+Shift+p exec 'sudo -HE sakura -x snapmergepuppy'
+
+# simple sway commands menu GUI
+bindsym $mod+Shift+m exec foot -e micro ~/.config/sway/cheatsheet.md
+ 
+# Notifications (swaync)
+bindsym $mod+n exec swaync-client -t -sw
+
+# Clipboard
+bindsym $mod+c exec nwg-clipman
+
+# Screen video recording
+bindsym $mod+Shift+w exec ~/.config/hypr/scripts/Wofi-record.sh
+
+# Walpaper
+bindsym $mod+Shift+v exec waypaper
+
+# Virtual keyboard
+bindsym Alt+k exec wvkbd-mobintl
+
+# Touchpad / disabled
+bindsym Alt+Menu exec ~/.config/sway/scripts/touchpad-disabled.sh
+
+# Touchpad / enabled
+bindsym $mod+Menu exec ~/.config/sway/scripts/touchpad-enabled.sh
+ 
+# Autostart autotiling only on odd numbered workspaces
+    exec_always autotiling -w 1 3 5 7 9
+# END wiak additions
+
+# START1: https://computingforgeeks.com/setup-sway-tiling-window-manager-on-fedora-with-waybar/
+# i3-gaps
+# for_window [class="^.*"] border pixel 0
+#gaps inner 1
+#gaps outer 1
+#smart_gaps on
+#default_border pixel 2
+
+# smart_borders on
+# $borderwidth 1
+# hide_edge_borders both
+
+# Window borders
+#default_border pixel 2
+default_floating_border normal
+smart_borders on
+
+# Gaps
+gaps inner 4
+
+### Output configuration
+#
+# Default wallpaper (more resolutions are available in /usr/share/backgrounds/sway/)
+# output * bg /usr/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png fill
+#
+# Example configuration:
+#
+#   output HDMI-A-1 resolution 1920x1080 position 1920,0
+#
+# You can get the names of your outputs by running: swaymsg -t get_outputs
+
+### Idle configuration
+#
+# Example configuration:
+#
+# exec swayidle -w \
+#          timeout 300 'swaylock -f -c 000000' \
+#          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
+#          before-sleep 'swaylock -f -c 000000'
+#
+exec swayidle -w timeout 300 'brightnessctl -s set 50' \
+            resume 'brightnessctl -r' \
+            timeout 600 'swaylock --clock --indicator -f -c 000000' \
+            timeout 900 'hyprctl dispatch dpms off' \
+            resume 'hyprctl dispatch dpms on' \
+            timeout 1200 'loginctl suspend' \
+            before-sleep 'swaylock --clock --indicator -f -c 000000' &
+ 
+#
+# This will lock your screen after 300 seconds of inactivity, then turn off
+# your displays after another 300 seconds, and turn your screens back on when
+# resumed. It will also lock your screen before your computer goes to sleep.
+
+### Input configuration
+#
+# Example configuration:
+#
+#   input "2:14:SynPS/2_Synaptics_TouchPad" {
+#       dwt enabled
+#       tap enabled
+#       natural_scroll enabled
+#       middle_emulation enabled
+#   }
+#
+# TouchPad
+input type:touchpad {
+    tap enabled
+    natural_scroll enabled
+    middle_emulation enabled
+}
+#
+# Keyboard
+input type:keyboard {
+    xkb_layout "us,ru"
+    xkb_options "grp:alt_shift_toggle,terminate:ctrl_alt_bksp"
+}
+# You can get the names of your inputs by running: swaymsg -t get_inputs
+# Read `man 5 sway-input` for more information about this section.
+
+# Key bindings on a dual US/Russian layout or US/Greek
+# bindsym --to-code {
+#    $mod+b splith
+#    $mod+v splitv
+# }
+
+# window corner radius in px
+    corner_radius 12
+    smart_corner_radius enable
+
+# Window background blur enable
+    blur enable
+    blur_xray off
+    blur_passes 2
+    blur_radius 3
+
+# Shadows
+    shadows off
+    shadows_on_csd off
+    shadow_blur_radius 10
+    shadow_color #0000007F
+
+# Dimming inactive windows
+#    default_dim_inactive 0.0
+#    dim_inactive_colors.unfocused #000000FF
+#    dim_inactive_colors.urgent #900000FF
+
+
+### Key bindings
+#
+# Basics:
+#
+    # Start a terminal
+    bindsym $mod+Return exec $term
+
+    # Kill focused window
+    bindsym $mod+Shift+q kill
+    bindsym $mod+q kill
+
+    # Start your launcher
+    bindsym $mod+d exec $menu
+
+    # Drag floating windows by holding down $mod and left mouse button.
+    # Resize them with right mouse button + $mod.
+    # Despite the name, also works for non-floating windows.
+    # Change normal to inverse to use left mouse button for resizing and right
+    # mouse button for dragging.
+    floating_modifier $mod normal
+
+    # Reload the configuration file
+    bindsym $mod+Shift+c reload
+
+    # Exit sway (logs you out of your Wayland session)
+    bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+#
+# Moving around:
+#
+    # Move your focus around
+    bindsym $mod+$left focus left
+    bindsym $mod+$down focus down
+    bindsym $mod+$up focus up
+    bindsym $mod+$right focus right
+    # Or use $mod+[up|down|left|right]
+    bindsym $mod+Left focus left
+    bindsym $mod+Down focus down
+    bindsym $mod+Up focus up
+    bindsym $mod+Right focus right
+
+    # Move the focused window with the same, but add Shift
+    bindsym $mod+Shift+$left move left
+    bindsym $mod+Shift+$down move down
+    bindsym $mod+Shift+$up move up
+    bindsym $mod+Shift+$right move right
+    # Ditto, with arrow keys
+    bindsym $mod+Shift+Left move left
+    bindsym $mod+Shift+Down move down
+    bindsym $mod+Shift+Up move up
+    bindsym $mod+Shift+Right move right
+#
+# Workspaces:
+#
+# START2: https://computingforgeeks.com/setup-sway-tiling-window-manager-on-fedora-with-waybar/
+
+# Font for window titles. Will also be used by the bar unless a different font
+# is used in the bar {} block below.
+
+# This font is widely installed, provides lots of unicode glyphs, right-to-left
+# text rendering and scalability on retina/hidpi displays (thanks to pango).
+
+# Font
+font pango: RobotoMono:style=Regular 10
+
+set $ws1 "1:   "
+set $ws2 "2:   "
+set $ws3 "3:   "
+set $ws4 "4:   "
+set $ws5 "5:   "
+set $ws6 "6:   "
+set $ws7 "7: " "
+# switch to workspace
+bindsym $mod+1 workspace $ws1
+bindsym $mod+2 workspace $ws2
+bindsym $mod+3 workspace $ws3
+bindsym $mod+4 workspace $ws4
+bindsym $mod+5 workspace $ws5
+bindsym $mod+6 workspace $ws6
+bindsym $mod+7 workspace $ws7
+bindsym $mod+8 workspace 8
+bindsym $mod+9 workspace 9
+bindsym $mod+0 workspace 10
+
+# move focused container to workspace
+bindsym $mod+Shift+1 move container to workspace $ws1
+bindsym $mod+Shift+2 move container to workspace $ws2
+bindsym $mod+Shift+3 move container to workspace $ws3
+bindsym $mod+Shift+4 move container to workspace $ws4
+bindsym $mod+Shift+5 move container to workspace $ws5
+bindsym $mod+Shift+6 move container to workspace $ws6
+bindsym $mod+Shift+7 move container to workspace $ws7
+bindsym $mod+Shift+8 move container to workspace 8
+bindsym $mod+Shift+9 move container to workspace 9
+bindsym $mod+Shift+0 move container to workspace 10
+
+# restart i3 inplace (preserves your layout/session, can be used to upgrade i3)
+bindsym $mod+Shift+r restart
+
+# Lockscreen
+# Mod1-(аlt)
+set $mod1 Mod1
+bindsym $mod1+l exec ~/.config/sway/scripts/lockman.sh
+
+# Hibernate
+bindsym $mod+Shift+z exec swaynag -t warning -m 'Sleepy time?!?!' -b 'ZzZz...' 'systemctl hibernate'  #wiak needs fixed for Void Linux sv
+
+# END2: https://computingforgeeks.com/setup-sway-tiling-window-manager-on-fedora-with-waybar/
+    # Note: workspaces can have any name you want, not just numbers.
+    # We just use 1-10 as the default.
+#
+# Layout stuff:
+#
+    # You can "split" the current object of your focus with
+    # $mod+b or $mod+v, for horizontal and vertical splits
+    # respectively.
+    bindsym $mod+b splith
+    bindsym $mod+v splitv
+
+    # Switch the current container between different layout styles
+    bindsym $mod+s layout stacking
+    bindsym $mod+w layout tabbed
+    bindsym $mod+e layout toggle split
+
+    # Make the current focus fullscreen
+    bindsym $mod+f fullscreen
+
+    # Toggle the current focus between tiling and floating mode
+    bindsym $mod+Shift+space floating toggle
+
+    # Swap focus between the tiling area and the floating area
+    bindsym $mod+space focus mode_toggle
+
+    # Move focus to the parent container
+    bindsym $mod+a focus parent
+#
+# Scratchpad:
+#
+    # Sway has a "scratchpad", which is a bag of holding for windows.
+    # You can send windows there and get them back later.
+
+    # Move the currently focused window to the scratchpad
+    bindsym $mod+Shift+minus move scratchpad
+
+    # Show the next scratchpad window or hide the focused scratchpad window.
+    # If there are multiple scratchpad windows, this command cycles through them.
+    bindsym $mod+minus scratchpad show
+#
+# Resizing containers:
+#
+mode "resize" {
+    # left will shrink the containers width
+    # right will grow the containers width
+    # up will shrink the containers height
+    # down will grow the containers height
+    bindsym $left resize shrink width 10px
+    bindsym $down resize grow height 10px
+    bindsym $up resize shrink height 10px
+    bindsym $right resize grow width 10px
+
+    # Ditto, with arrow keys
+    bindsym Left resize shrink width 10px
+    bindsym Down resize grow height 10px
+    bindsym Up resize shrink height 10px
+    bindsym Right resize grow width 10px
+
+    # Return to default mode
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+#
+# Status Bar:
+#
+bar {
+  swaybar_command waybar
+  workspace_buttons yes
+}
+
+# Pulse Audio controls
+# run pactl list sinks
+
+#bindsym XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
+#bindsym XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
+#bindsym XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+#bindsym XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+
+# Screen brightness controls -- # https://github.com/haikarainen/light
+#bindsym XF86MonBrightnessUp exec light -A 5    # increase screen brightness
+#bindsym XF86MonBrightnessDown exec light -U 5  # decrease screen brightness
+
+# Media
+bindsym --locked XF86AudioPlay exec playerctl play-pause
+bindsym --locked XF86AudioNext exec playerctl next
+bindsym --locked XF86AudioPrev exec playerctl previous
+
+# Keyboard backlight
+bindsym xf86MonBrightnessDown exec ~/.config/sway/scripts/brightness --dec 
+bindsym xf86MonBrightnessUp exec ~/.config/sway/scripts/brightness --inc 
+
+# Volume and Media Control
+bindsym xf86audioRaisevolume exec ~/.config/sway/scripts/volume --inc 
+bindsym xf86audioLowervolume exec ~/.config/sway/scripts/volume --dec 
+bindsym XF86AudioMicMute exec ~/.config/sway/scripts/volume --toggle-mic 
+bindsym xF86AudioMute exec ~/.config/sway/scripts/volume --toggle 
+
+# Shutdown, Reboot, Lock Screen, and Logout 
+bindsym $mod+Shift+s      exec wlogout
+
+# Floating windows (Wiak)
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="bubble"] floating enable
+for_window [window_role="task_dialog"] floating enable
+for_window [window_role="Preferences"] floating enable
+
+for_window [window_role="task_dialog|bubble|page-info|Preferences|pop-up"] floating enable
+for_window [window_role="Open Files"] floating enable sticky
+for_window [window_role="File Operation Progress"] floating enable sticky
+for_window [window_role="Save As"] floating enable
+
+for_window [class="qBittorrent" window_role="pop-up"] floating enable
+for_window [class="mtp-ng-qt" window_role="Open"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [window_type="menu"] floating enable
+#for_window [class="VirtualBox"] floating enable
+
+# Sticky window
+for_window [instance="file_progress"]  sticky enable
+for_window [class="info|Mate-color-select|gcolor2|timesup|QtPass|GtkFileChooserDialog"] sticky enable
+
+# Teamviewer
+for_window [instance="TeamViewer.exe"] floating enable
+for_window [class="TeamViewer"] floating enable
+#for_window [instance="Qt-subapplication" title="TeamViewer"] move scratchpad
+
+# Focus window settings
+no_focus [window_role="pop-up"]
+focus_on_window_activation focus 
+#for_window [class="(?i)"] focus
+focus_follows_mouse no
+
+# Floating windows (Sofiya)
+for_window [app_id="galculator"] floating enable
+for_window [app_id="pavucontrol"] floating enable
+for_window [app_id="kvantummanager"] floating enable
+for_window [app_id="lxtask"] floating enable
+for_window [app_id="blueman-manager"] floating enable
+for_window [app_id="gufw"] floating enable
+for_window [app_id="nwg-look"] floating enable
+for_window [app_id="waypaper"] floating enable
+for_window [app_id="octoxbps"] floating enable
+for_window [app_id="wdisplays"] floating enable
+for_window [app_id="xarchiver"] floating enable
+for_window [app_id="usbimager"] floating enable
+for_window [app_id="pcompress"] floating enable
+for_window [app_id="yad"] floating enable
+
+# Set translucency
+for_window [app_id="pcmanfm"] opacity 0.8
+for_window [app_id="sakura"] opacity 0.8
+for_window [app_id="pavucontrol"] opacity 0.8
+for_window [app_id="lxtask"] opacity 0.8
+for_window [app_id="geany"] opacity 0.9
+for_window [app_id="thunar"] opacity 0.8
+for_window [app_id="kvantummanager"] opacity 0.8
+for_window [app_id="nwg-look"] opacity 0.8
+for_window [app_id="yad"] opacity 0.8
+for_window [app_id="blueman-manager"] opacity 0.8
+for_window [app_id="VSCodium"] opacity 0.8
+for_window [app_id="Code"] opacity 0.8
+
+# screenshot
+bindsym --release Print exec grim -g "$(slurp)" - | swappy -f -
+
+# For gamma brightness $HOME/.config/sway/scripts/Sunset.sh
+    bindsym $mod+Shift+x exec wlsunset -t 3500 -T 6500 -d 900 -S 07:00 -s 19:00
+
+# status Bar:
+#bar {
+#    swaybar_command waybar
+#    }
+#}
+
+# Config Sway
+include /etc/sway/config.d/*
+include $HOME/.config/sway/config.d/*
+
+# Frame color
+include Tokyo-Night

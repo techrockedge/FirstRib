@@ -1,0 +1,13 @@
+[Unit]
+Description=wiakwifi internet connect service
+Wants=network.target
+BindsTo=network-pre.target dbus.service
+After=network-pre.target dbus.service
+Before=network.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wiakwifi
+RemainAfterExit=yes
+TimeoutSec=30
+[Install]
+WantedBy=multi-user.target

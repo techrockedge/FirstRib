@@ -1,0 +1,28 @@
+#!/bin/sh
+# wd_link_icons by wiak 27May2020. Revised 27May2020. Licence MIT
+# Horrible but simple hacks to help apps/menus find icons
+
+# Link from /usr/share/pixmaps since always found there
+ln -s /usr/share/icons/hicolor/scalable/apps/org.gnome.Screenshot.svg /usr/share/pixmaps/org.gnome.Screenshot.svg 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/apps/tint2.svg /usr/share/pixmaps/tint2.svg 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/apps/tint2conf.svg /usr/share/pixmaps/tint2conf.svg 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/network-wired.png /usr/share/pixmaps/network-wired.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/multimedia-volume-control.png /usr/share/pixmaps/multimedia-volume-control.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-file-manager.png /usr/share/pixmaps/system-file-manager.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/applications-system.png /usr/share/pixmaps/utilities-system-monitor.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-software-update.png /usr/share/pixmaps/system-software-update.png 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-software-install.png /usr/share/pixmaps/system-software-install.png 2>/dev/null
+ln -s /usr/share/icons/hicolor/scalable/stock/media/stock_xfburn.svg /usr/share/pixmaps/stock_xfburn.svg 2>/dev/null
+ln -s /usr/share/icons/Adwaita/48x48/places/user-desktop.png /usr/share/pixmaps/user-desktop.png
+ln -s /usr/share/icons/Adwaita/48x48/legacy/video-display.png /usr/share/pixmaps/video-display.png
+ln -s /usr/share/icons/Adwaita/48x48/legacy/system-search.png /usr/share/pixmaps/system-search.png
+
+# Make them Show and provide missing desktop Icon where necessary
+# Updates may well break this - will have to check later, wiak
+printf "Icon=utilities-system-monitor\n" >> /usr/share/applications/lstopo.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/lxappearance.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/pcmanfm-desktop-pref.desktop
+sed -i '/NotShowIn/d' /usr/share/applications/lxrandr.desktop
+
+# change menu order, since alphabetical and Audio comes before Sound...
+sed -i 's/Sound & Video/Audio & Video/g' /usr/share/desktop-directories/Arch-Multimedia.directory

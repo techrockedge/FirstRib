@@ -1,0 +1,57 @@
+#!/bin/sh
+# wiakwifi: Simple... wifi connect by wiak. Licence MIT. Rev 0.0.3 12Jun2020
+printf "###########You are logged in as USER: %s###########\n" `logname`
+
+if [ "$USER" != "root" ]  || [ "$LOGNAME" != "root" ];then
+	printf "
+You need root user rights to use this utility.
+
+Press Enter to exit this message
+"
+	read
+else
+	wpa_driver=""
+	# wifi_driver="nl80211"  # uncomment if specific required
+	# wifi_driver="wext"
+	# wpa_driver="-D${wifi_driver}"  # uncomment if specific required
+	case "$1" in
+		'-h'|'--help'|'-?') printf "usage: wiakwifi [reset]\nreset clears existing wifi config\n";exit;;
+		'reset') printf "\nAre you sure you want to Reset Internet Connection Settings?
+For NO, press Enter alone to Cancel.
+For YES, press any key followed by Enter: "
+				read choice
+				[ "$choice" == "" ] && exit 0
+				rm -f ~/.wiakwifirc /etc/wpa_supplicant/wpa_supplicant_wdog01.conf;;
+		'reconnect') printf "\nAre you sure you want to Reconnect To Internet?
+For NO, press Enter alone to Cancel.
+For YES, press any key followed by Enter: "
+				read choice
+				[ "$choice" == "" ] && exit 0;;
+	esac
+	wi_face=""
+	[ -s ~/.wiakwifirc ] && . ~/.wiakwifirc 2>/dev/null
+	printf "\n"
+	if [ "$wi_face" == "" ];then
+		ip link | sed 's/lo:.*/Interface Names->/;/loopback/d;/link/d;s/[1-9]://;s/://;s/<.*//'
+		printf "\nEnter interface name chosen from above for connection: \n"; read wi_face
+		printf "Enter wifi network (SSID) or just press Enter if ethernet: \n"; read wi_ssid
+		printf "Enter wifi password or just press Enter if ethernet: \n"; read wi_key
+		echo "wi_face=\""$wi_face"\"" > ~/.wiakwifirc
+		echo "wi_ssid=\""$wi_ssid"\"" >> ~/.wiakwifirc
+		echo "wi_key=\""$wi_key"\"" >> ~/.wiakwifirc
+	fi
+	if [ "$wi_ssid" != "" ];then
+		if [ ! -s /etc/wpa_supplicant/wpa_supplicant_wdog01.conf ]; then
+			cp -a /etc/wpa_supplicant/wpa_supplicant.conf /etc/wpa_supplicant/wpa_supplicant_wdog01.conf 2>/dev/null 
+			wpa_passphrase "$wi_ssid" "$wi_key" >>/etc/wpa_supplicant/wpa_supplicant_wdog01.conf
+		fi
+		[ -e /tmp/wpaPID ] && kill `</tmp/wpaPID` 2>/dev/null
+		killall wpa_supplicant 2>/dev/null  # reluctant...sojust to make sure
+		sleep 1
+		wpa_supplicant -i "$wi_face" "$wpa_driver" -c /etc/wpa_supplicant/wpa_supplicant_wdog01.conf -B -P /tmp/wpaPID
+	fi
+	[ -e /tmp/udhcpcPID ] && kill `</tmp/udhcpcPID` 2>/dev/null
+	udhcpc -i "$wi_face" -p /tmp/udhcpcPID
+	[ $? -eq 0 ] && printf "\n###########Connected to $wi_face $wi_ssid###########\n"
+	sleep 3
+fi

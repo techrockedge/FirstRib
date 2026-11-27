@@ -1,0 +1,41 @@
+# FirstRib Build Plugin: f_00_Ubuntu_jammy_amd64_WaylandWeston00_wiak-rc1.plug
+# Contributed by: wiak
+# License: MIT; Creation Date: 13May2020; Revision Date: 17Aug2023
+
+# adding repos to /etc/apt/sources.list
+printf 'deb http://archive.ubuntu.com/ubuntu/ jammy main restricted
+deb http://archive.ubuntu.com/ubuntu/ jammy-updates main restricted
+deb http://archive.ubuntu.com/ubuntu/ jammy universe
+deb http://archive.ubuntu.com/ubuntu/ jammy-updates universe
+deb http://archive.ubuntu.com/ubuntu/ jammy multiverse
+deb http://archive.ubuntu.com/ubuntu/ jammy-updates multiverse
+deb http://archive.ubuntu.com/ubuntu/ jammy-backports main restricted universe multiverse
+deb http://security.ubuntu.com/ubuntu jammy-security main restricted
+deb http://security.ubuntu.com/ubuntu jammy-security universe
+deb http://security.ubuntu.com/ubuntu jammy-security multiverse
+# deb-src http://archive.ubuntu.com/ubuntu/ jammy main restricted
+' >/etc/apt/sources.list
+
+# you can add as many valid commandlines as you want in here:
+pwconv;grpconv
+apt update && apt upgrade
+apt install sudo udev kmod wpasupplicant network-manager iproute2 less mc -y
+apt install sway grim slurp -y
+
+groupadd seat
+useradd -m -G sudo,seat,audio,video -s /bin/bash spot
+printf "spot\nspot" | passwd spot >/dev/null 2>&1 # Quietly set default spot passwd to "spot"
+
+
+#apt-get install --no-install-recommends linux-image-extra-virtual -y
+#apt install linux-firmware -y	# May be able to use a smaller package?
+				# or need more...
+# currently already in build_firstrib_rootfs script: apt install systemd systemd-sysv -y	# for those wanting default debian behaviour...
+			# you otherwise still need an init system that /sbin/init is symbolic link to...
+			# but start with systemd for testing all going okay at least...
+			
+# NOTE: there are probably other things you need to do here,
+# for example, to install X, desktop manager, and so on... lots to play with...
+
+# once booted, run nmtui to configure wifi
+

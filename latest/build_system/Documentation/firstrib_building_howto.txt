@@ -1,0 +1,138 @@
+[b][size=130]HOWTO build and boot a KL/FirstRib-based distro[/size][/b]
+
+Using build scripts and parts from https://gitlab.com/firstrib/firstrib/latest/buildsystem
+
+[b][size=120]What is FirstRib?[/size][/b]
+
+FirstRib is primarily a build system that can build/create an independent or mainstream-distro dependent FirstRibbed (FR initrd based) Linux distro. It can be used to build any desired size or flavour (Void Linux, Arch Linux, Debian/Ubuntu/Devuan, Fedora, Slackware and so on) distros allowing overlayfs-based extremely flexible and full-featured frugal installation.
+
+The FR frugal installation provides for optional direct save persistence or save on demand persistence along with optional run from RAM capabilities. That flexibility and power is provided by the root filesystem agnostic FirstRib 'magic' initrd..
+
+In addition to creating unique user-crafted FR-based distros, most mainstream distros (e.g. Linux Mint, MXlinux, Ubuntu, and catchyOS) can be FirstRibbed and optionally use huge kernel arrangements or official kernel/module/firmware combinations. Whilst some live isos of these upstream distros offer their own save persistence mechanisms, the advantage of instead using FirstRib is that all FR special utilities work seamlessly with any FirstRibbed distro and are controlled via a common set of commandline arguments.
+
+[b][size=120]The Build Process[/size][/b]
+
+The FirstRib build system is very flexible and fundamentally easy to access and use. There is no need to know how to use git, though you can if you wish. Because of the generic distro-agnostic characteristics of its FR initrd core, there are quite a few ways to successfully build a bootable frugal installed distro with it. However, the main way is detailed by example below, which shows how simple and LEGO(TM)-like the process is:
+
+[b][size=120]The "parts" required[/size][/b]
+
+1. A bootable FirstRib-based distro requires several parts: 
+
+(a) a kernel (vmlinuz), kernel compatible driver modules, and firmware suitable for you computer hardware, (b) plus an initrd, and (c) a root filesystem. It can be supplemented, and most often is, by using layer-numbered sfs compressed addons or layer-numbered uncompressed directory addons (or a mixture of such addons). The first two characters of the file (or directory) name of any such addon are digits that indicate what layer the addon is to be used at. 
+
+The lowest layer is 00, which is specially reserved for the huge kernel modules, 01 is specially reserved for huge kernel firmware, and being two digits means FR can accomodate up to 99 filesystem layers altogether; one of which is the root filestem (e.g. could be NNfirstrib_rootfs or NNfilesystem, where NN might be 08). You can change layer orders simply by renaming the files with different layer-number orders, and/or disable a layer simply by renaming the file (or directory) such that the first character is no longer a digit. For example, to disable a layer prior to booting it is common practice to just rename the addon and put the character D at the front. 
+
+a. This tutorial example uses a Puppy-style huge kernel, with modules and firmware provided by sfs addons - these parts are prebuilt so can be downloaded manually from a firstrib git site using an internet browser or the likes of wget, or a shell/bash script can be written to do so, as is detailed later below.
+
+b. FirstRib provides a wiak-written initrd (the FR initrd) that was specially designed to be generic enough to work with most any root filesystem (no matter the upstream distro repo used). That is the heart of the system that provides, for example, all the, overlayfs layers, addon sfs files (and/or uncompressed directories used as numbered-layer addons), save on demand, and run-from-RAM capabilities. Such FR build-related scripts should also always be downloaded from the main wiak firstrib git site to ensure it is the maintained latest. The relevant URL for that site is currently: https://gitlab.com/firstrib/firstrib/latest/buildsystem
+
+c. The needed root filesystem can generally be downloaded from the repo of any distribution that provides one; for example as a tar.gz file or extracted from an iso. However, the FirstRib build system can also build a suitable root filesystem, of an increasing number of distro flavours from scratch, via the FR script written to do so called: build_firstrib_rootfs.sh. This FR build script is designed to simply be run as a command in the folder you are using to build your frugal install creation. Again that FR build script can be downloaded from a firstrib git site, and used manually or added to the above-mentioned, user-written, overall building script (an example template of which wiak provided many years ago for others to copy and/or modify for their needs).
+
+[b][size=120]Commandline usage help[/size][/b]
+
+Most all FR scripts provide commandline user help via option --help, and script version via option --version. So if you are planning to create your own distro root filesystem using the main FR build_firstrib_rootfs.sh script you can get usage help by downloading the script, making it executable, and running the command:
+
+./build_firstrib_rootfs.sh --help
+
+[b][size=120]Information you need to provide[/size][/b]
+
+Basically the information that script needs as optional arguments are the distro flavour, whether you wish to build a 64bit (amd64) or 32bit (i686) system, and the filename of any additional build time commands you want to use. That last part is simply a text file which you must name as f_something_or_other (e.g. f_plugin). 
+
+[b][size=120]What f_plugin is[/size][/b]
+
+The f_plugin isn't a script per se, since it doesn't need to contain the line #!/bin/bash or similar (but could). Rather, it is just a list of valid bash shell commands you want to use during the overall build. The build_firstrib_rootfs.sh script initially makes a very simple rootfs of the flavour you specified as arguments and then, during a chroot, it runs the list of commands you provide in your f_plugin file. Hence the main job of a FirstRib-based distro creator is to write the f_plugin (named as f_anythingwished), though most of that is simple package manager install commands plus some system configuration commands, such as adding users and giving them passwords. Most any Linux user can thus add or remove apps and use this build system easily.
+
+[b][size=120]Using pre-written f_plugins as a modifiable build template[/size][/b]
+
+Fortunately, several of us (rockedge, Sofiya, wiak) have been writing such f_plugins for years, so any of these can alternatively be used as a template for any changes you wish to make. Hence this is a very easy build system to use and become involved with.
+
+[b][size=130]Summary of howto create an FR-based frugal install. You should do all of this as root user[/size][/b]
+
+i. Make an empty directory in any Linux-formatted partition on your computer and give it a name (e.g. KLV_myown, assuming you are using Void Linux as upstream repo package manager provider).
+ii. Fetch all the needed parts as detailed above.
+iii. Write a f_plugin text file of commands for the FR build_firstrib_rootfs.sh script to use, or better for those new to FR building: simply download one of the many f_plugs previously written by the likes of rockedge, Sofiya, or wiak, and use that either as is or as an editable template.
+
+[b][size=120]A simple script for doing it all via an exemplar build (f_)plugin file[/size][/b]
+
+Rather than individually list, one by one, all the needed build commands which could be accidentally used in the wrong order, please find below a complete and working script that does it all including running build_firstrib_rootfs.sh with the simple exemplar provided f_plug, which happens to have been given an unnecessarily long descriptive filename.
+
+[b][size=120]Finally, a script utility called wd_grubconfig is provided to accurately provide a suitable grub boot loader stanza. It is run at the end of the build (or any time later) to provide you with a selection of optional grub boot stanzas, any one of which should be able to successfully boot your new build out of the box. At any time you can run wd_grubconfig with the command[/size][/b]
+
+[code]./wd_grubconfig[/code]
+
+After running wd_grubconfig you need to then configure your grub boot loader (or similar) according to what wd_grubconfig tells you...
+An inherent advantage of this wd_grubconfig system is that it immediately shows you a sample of the boot arguments required to successfully boot any FirstRib-based distro, and the output of wd_grubconfig is accurate and should work straight away.
+
+For example, if your grub bootloader was earlier installed using Linux Mint and that is your host build system, you would simply need, as user root, to edit and add one of the wd_grubconfig-indicated grub stanzas to the file /etc/grub.d/40_custom (the last, UUID-based stanza is recommended) and run the Linux Mint grub command update-grub prior to rebooting. If you are using a different build host, just follow the update grub config mechanisms provided for that instead.
+
+Above wd_grubconfig usage assumes your frugal install is being built in a subdirectory immediately below the root of a partition (i.e. one level deep). However wd_grubconfig is also able to provide correct grub stanzas even if you put your frugal installation up to three levels deep. It then just needs an extra argument to indicate subdirectory level. For help instructions covering that scenario simply run: ./wd_grubconfig --help
+
+END OF STORY - except for the simple auto-do-it-all build frontend script details below:
+
+[b][size=120]Here, then is the pretty simple user-script that fetches all the above parts and runs build_firstrib_rootfs.sh appropriately.[/size][/b]
+
+This simple, basic example, builds a KLV_WaylandSway that is constructed using a basic Wayland with Sway compositor (rather than much bigger/older xorg-based builds). Being a demo only, it could do with some additions including fuller configuration of Sway. The result can be even smaller if you build a commanline-only FR distro or remove some applications or use smaller packages to, for example, replace the likes of Network Manager.
+
+You can either run the necessary fetch the parts and main build commands manually from the frugal install build directory, or copy the lines below into a named script, make that executable, and run it to do the build for you. [b]Note that the script stops at some point to ask you which Void Linux mirror you want to use. I used choice 3, Chicago in my test. You may wonder where how all the other packages are being found and installed; that is done automatically by Void's xbps-install package manager doing dependency resolution[/b]:
+
+<code>
+#!/bin/bash
+# Program: fr_build_frontend.sh
+# Auto-construct a FR-based distro. Illustrates the simple commands required.
+# wiak Created: 15Aug2023 Revised: 28Nov2025 Licence: MIT
+# version 1.00 -rc1
+
+# General Build Instructions:
+# Create an empty directory at root of partition you want to bootfrom
+# For example: /KLV_minimal
+# In a terminal opened at that bootfrom directory simply run this single script!!! ;-)
+
+# Fetch the build_firstrib_rootfs build parts:
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/build_firstrib_rootfs.sh && chmod +x build_firstrib_rootfs.sh
+
+# minimal Void Linux build plugin used during the build
+# You can add to this plugin for whatever extras you want in your build
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/X_f_plugs/f_00_Void_xorg_minimal_JWM_no-kernel.plug
+
+# Download the boot components
+# This example uses huge kernel/module/firmware, which you can simply 
+# replace with alternatives if needed to successfully boot your computer
+echo "Fetching huge kernel/modules/firmware. Please wait patiently ..."
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/huge_kernels/kernel_usrmerge_default/vmlinuz  # kernel
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/huge_kernels/kernel_usrmerge_default/00modules.sfs # modules
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/huge_kernels/kernel_usrmerge_default/01firmware.sfs  # firmware
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/initrd-latest.gz -O initrd.gz  # FR skeleton initrd
+
+# Download some useful FirstRib utilities in case you want to later modify the FR initrd or the built FR root filesystem
+# All these utilities have a --help option. The utilities are all optional, but wd_grubconfig is in practice very useful.
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/wd_grubconfig && chmod +x wd_grubconfig  # When run finds correct grub menu stanza for your system
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/modify_initrd_gz.sh && chmod +x modify_initrd_gz.sh  # For 'experts' to modify initrd.gz
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/mount_chroot.sh && chmod +x mount_chroot.sh  # To enter rootfs in a chroot
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/umount_chroot.sh && chmod +x umount_chroot.sh  # to 'clean up mounts used by above mount_chroot.sh'
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/mount_chroot_umount.sh && chmod +x mount_chroot_umount.sh  # combined mount and umount chroot...
+
+# Optional addon layers
+
+# Main KL addon containing the likes of gtkdialog, filemnt, UExtract, gxmessage, save2flash and more
+# save2flash works with command-line-only distros too
+wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/12KL_gtkdialogGTK3filemnt64.sfs
+
+# Build the Void Linux root filesystem to firstrib_rootfs directory
+# NOTE WELL: If you have an alternative f_plugin in your bootfrom directory (name must start with f_),
+# simply alter below command to use it
+# NOTE also that any file of the form f_* also gets put into firstrib_rootfs/tmp for optional use during the build
+./build_firstrib_rootfs.sh void default amd64 f_00_Void_xorg_minimal_JWM_bash_no-kernel.plug
+
+# Number the layer ready for booting (you can optionally change the layer number)
+mv firstrib_rootfs 08firstrib_rootfs
+
+# The only thing now to do is find correct grub stanza for your system
+printf "\nPress any key to auto-run utility ./wd_grubconfig
+which will output suitable exact grub stanzas
+Use one of these with your pre-installed grub
+And update your systems grub config appropriately
+Press enter to finish\n"
+read choice
+./wd_grubconfig
+exit 0
+</code>

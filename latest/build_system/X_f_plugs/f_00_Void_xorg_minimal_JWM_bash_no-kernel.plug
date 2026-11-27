@@ -1,0 +1,69 @@
+# f_00_Void_xorg_minimal_JWM_no-kernel.plug
+# Creation date 31Aug2023; Revision date: 26Oct2023
+# Copyright FirstRib team 31Aug2023+; Licence MIT (aka X11 license)
+# version="0.0.1"; revision="rc2"
+# Can boot result using suitable huge-kernel/00modules/01firmware and FR skeleton initrd
+#
+# You can add as many valid commandlines as you want in here. Currently is simplistic...
+# Build includes wiakwifi <reset>, but can optionally install NetworkManager and then use nmtui
+#
+# Install packages
+#
+echo base-minimal \
+| xargs -n1 xbps-install -Syu
+echo ncurses-base bash eudev rsync wpa_supplicant \
+| xargs -n1 xbps-install -y
+echo file mc \
+| xargs -n1 xbps-install -y
+echo xorg-minimal jwm font-bh-ttf st \
+| xargs -n1 xbps-install -y
+
+cp -a /etc/system.jwmrc /root/.jwmrc
+sed -i 's/xterm/st/g' /root/.jwmrc
+
+cp -a /etc/X11/xinit/xinitrc /root/.xinitrc
+# Auto-editing .xinitrc to use jwm instead of twm
+sed -i 's/twm &/exec jwm/' ~/.xinitrc
+
+# set up passwd system
+pwconv
+grpconv
+printf "root\nroot\n" | passwd >/dev/null 2>&1 # Quietly set default root passwd to "root"
+
+# set root to use /bin/bash
+usermod --shell /bin/bash root
+
+# Set locale to en_US.UTF-8 
+sed -i 's/#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/default/libc-locales
+xbps-reconfigure -f glibc-locales
+
+# Set Bash as shell
+xbps-alternatives --set bash
+
+# Set your timezone. Example:
+ln -s /usr/share/zoneinfo/Pacific/Auckland /etc/localtime
+
+cp -R /etc/sv/agetty-tty1 /etc/sv/agetty-autologin-tty1
+sed -i 's/GETTY_ARGS.*/GETTY_ARGS="--autologin root --noclear"/' /etc/sv/agetty-autologin-tty1/conf  # for autologin root
+
+# Use agetty-autologin-tty1 instead of agetty-tty1 
+rm -f /etc/runit/runsvdir/default/agetty-tty1
+ln -s /etc/sv/agetty-autologin-tty1 /etc/runit/runsvdir/default/agetty-autologin-tty1
+touch /etc/sv/agetty-tty1/down
+
+# Remove this section if not wanting boot straight into X
+touch ~/.bash_profile
+cat <<'AUTOLOGIN' > /etc/profile.d/autologin.sh
+# autologin on tty1
+if [ -z "$DISPLAY" ] && [ "$(fgconsole)" -eq 1 ]; then
+startx  # use 'exec startx' if you do not want back to tty1 on exit X
+fi
+AUTOLOGIN
+
+# enable some key services to start at boot
+ln -s /etc/sv/dbus /etc/runit/runsvdir/default/dbus
+
+cp -af /root/. /etc/skel
+mkdir -p /etc/skel/.config /etc/skel/.cache /etc/skel/.local/share
+
+

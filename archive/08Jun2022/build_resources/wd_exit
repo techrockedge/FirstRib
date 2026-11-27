@@ -1,0 +1,119 @@
+#!/bin/sh
+# WeeDog_Exit, by wiak 14May2020; Revision 0.0.5 12Jun2020; Licence: MIT
+version="0.0.5"
+
+# Location variables. Some exported in case needed by later child GUI
+export PROGRAMNAME="wd_exit"
+export PROGRAMHOME="${HOME}"/.config/"${PROGRAMNAME}"
+CFG_NAME="wdexitrc"
+CONFIGFILE="${PROGRAMHOME}"/"${CFG_NAME}"
+plugin="$2"
+
+case "$1" in
+	'-h'|'--help'|'-?') printf "NOTE: The plugin must contain full code replacement of program section 
+'EXEMPLAR PLUGIN CODE START' up to 'EXEMPLAR PLUGIN CODE END' but
+should NOT have any #!/bin/sh header nor be made executable since it
+is simply a list of commands that will be 'sourced' by this
+main wd_exit wrapper script.
+
+IMPORTANT - the plugin code must be valid shell script commands or
+the program will fail. The default code used within wd_exit 
+'EXEMPLAR PLUGIN CODE' section is also an exemplar for any plugin code.
+
+## PLUGIN OPERATION:
+WD_EXIT precedence, highest to lowest, for section MAIN CODE actually 
+used, from options below is: 1, 2, 3, with existing internal code
+(option 4) being default but lowest precedence.
+
+The path of wd_exit.plug that optionally will be used is given by one of
+four methods, for user customisation flexibility:
+1. Second argument on commandline is given (this takes precedence over
+all the other determination methods).
+2. From existence of WDEXITPLUG environmental variable.
+3. From mere existence of plug file called wd_exit.plug in 
+${PROGRAMHOME}/plugins directory. You can always disable this plugin,
+at any time, by renaming it (for example, to NOwd_exit.plug).
+4. If none of the above, lowest precedence, is default code in this
+wd_exit wrapper script (which is for openbox_pcmanfm_systemd).
+
+For useful case 3 above, to be activated any WM_FM_INITSYSTEM.plug
+must be renamed to wd_exit.plug (e.g. using 'mv' command). 
+For example, if you have a wd_exit plugin named jwm_rox_systemd.plug it
+can be 'activated' using command: mv jwm_rox_systemd.plug wd_exit.plug
+or to keep original could simply activate a copy via command: 
+cp -a jwm_roxsystemd.plug wd_exit.plug
+
+## See above notes for optional plugin facility use.
+# Main script usage is:
+wd_exit <command> [optional_plugin_path]
+where command is: exitX|userswitch|autologin|restartX|reboot|poweroff\n";exit 0;;
+	'-v'|'--version') printf "WeeDog_Exit. Version $version\n";exit 0;;
+	*) :;;
+esac
+
+# if CONFIGFILE exists use it (useful to set up wd_exit environment for different users)
+[ -e "$CONFIGFILE" ] && . "$CONFIGFILE" # e.g. might contain 'mv/rename' wd_exit.plug commands
+##-------------------------------------
+
+# MAIN
+if [ "$plugin" != "" ]; then
+	[ -s "${PROGRAMHOME}"/plugins/"${plugin}" ] && . "${PROGRAMHOME}"/plugins/"${plugin}" || { printf "No such plugin\n"; exit 1; }
+elif [ "$WDEXITPLUG" != "" ]; then
+	# use file name of plugin as stored in set env variable WDEXITPLUG
+	[ -s "${PROGRAMHOME}"/plugins/"${WDEXITPLUG}" ] && . "${PROGRAMHOME}"/plugins/"${WDEXITPLUG}" || { printf "No such plugin\n"; exit 1; }
+elif [ -s "${PROGRAMHOME}"/plugins/wd_exit.plug ]; then
+	[ -s "${PROGRAMHOME}"/plugins/wd_exit.plug ] && . "${PROGRAMHOME}"/plugins/wd_exit.plug || { printf "No such plugin\n"; exit 1; }
+else
+	# if no wd_exit.plug use default openbox_pcmanfm_systemd code below
+	
+########### EXEMPLAR PLUGIN CODE START #########################
+	menu="$1"; gettyowrite='/etc/systemd/system/getty@tty1.service.d/override.conf'
+
+	message(){
+		printf "Are you sure you want to ${1}?
+For NO, press Enter alone to Cancel.
+For YES, save or backup any work in progress you wish, and
+when ready to proceed, press any key followed by Enter: "
+		read choice
+		[ "$choice" == "" ] && exit 0
+	}
+	case "$menu" in
+		"exitX")		[ -e ~/.bash_profile ] && sed -i 's/exec startx/: # startx OFF/' ~/.bash_profile
+						message "exit X session"
+						killall -9 pcmanfm && { sleep 0.5; openbox --exit; }; exit 0;;
+		"userswitch")	if `grep -q 'root' "$gettyowrite"`;then
+							swuser="weedog"
+							message "restart X session as user $swuser"
+							sudo sed -i 's/root/weedog/' "$gettyowrite"
+						else
+							swuser="root"
+							message "restart X session as user $swuser"
+							sudo sed -i 's/weedog/root/' "$gettyowrite"
+						fi
+						sudo systemctl daemon-reload
+						killall -9 pcmanfm && { sleep 0.5; openbox --exit; }; exit 0;;
+		"autologin")	if [ -e "$gettyowrite" ];then
+							sudo mv "$gettyowrite" "${gettyowrite}"OFF
+							printf "autologin is now OFF\n"
+						else 
+							sudo mv "${gettyowrite}"OFF "${gettyowrite}"
+							grep -q 'root' "$gettyowrite" && swuser="root" || swuser="weedog"
+							printf "autologin $swuser is now ON\n"
+						fi
+						sudo systemctl daemon-reload
+						printf "Press Enter to close this window\n"
+						read;;
+		"restartX")	[ -e ~/.bash_profile ] && sed -i 's/: # startx OFF/exec startx/' ~/.bash_profile
+					message "restart X session according to autologin status"
+					killall -9 pcmanfm && { sleep 0.5; openbox --exit; }; exit 0;;
+		"reboot")	message "reboot your system"
+					sudo killall -9 pcmanfm && { sleep 0.5; systemctl reboot -i; }; exit 0;;
+		"poweroff")	message "shutdown and poweroff"
+					sudo killall -9 pcmanfm && { sleep 0.5; systemctl poweroff -i; }; exit 0;;
+		*) printf "\nusage: wd_exit [userswitch|autologin|restartX|reboot|poweroff]\nPress Enter key to continue "; read;;
+	esac
+########### EXEMPLAR PLUGIN CODE END #########################
+	# NOTE WELL that any wd_exit.plug code should simply contain replacement
+	# code for the lines between "EXEMPLAR PLUGIN CODE START" and "EXEMPLAR PLUGIN CODE END"
+fi
+exit 0
