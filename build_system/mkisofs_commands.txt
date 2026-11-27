@@ -1,3 +1,0 @@
-mkisofs -b boot/isolinux/isolinux.bin -c boot/isolinux/boot.cat -D -l -R -v -V "KLA-XFCEpodman" -no-emul-boot -boot-load-size 4 -boot-info-table -o "KLA-XFCEpodman-XXX.iso" KLA-XFCEbase  # KLA-XFCEpodman is dir build was in
-
-isohybrid KLA-XFCEpodman-XXX.iso
