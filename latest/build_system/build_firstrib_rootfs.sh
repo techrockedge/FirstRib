@@ -2,14 +2,14 @@
 ## Build_firstrib_rootfs script to create
 #    FirstRib rootfs (structure and contents)
 # Uses busybox static plus relevant native package manager or debootstrap code
-# Revision Date: 22Aug2023
+# Revision Date: modded from 22Aug2023 on 16April2026
 # Copyright wiak (William McEwan) 30 May 2019+; Licence: MIT
 
 ##### Just run this script from an empty directory to create firstrib_rootfs
 # NOTE: You should run this from appropriate Linux host architecture relevant to the build required
 # It uses 32-bit busybox static for all system architectures
 # ----------------------------------------------------------
-version="8.0.0"; revision="-rc10"
+version="8.0.1"; revision="-rc1"
 export CONNECTION_TIMEOUT=-1
 
 trap _trapcleanup INT TERM ERR
@@ -141,42 +141,38 @@ _void_repo_mirrors (){
 Tier 1 mirrors
 1 https://repo-de.voidlinux.org        EU: Germany
 2 https://repo-fastly.voidlinux.org Global: Fastly Global CDN
-3 https://mirrors.servercentral.com   USA: Chicago
+3 https://mirrors.summithq.com   USA: Chicago
 4 https://repo-fi.voidlinux.org        EU: Finland
 Tier 2 mirrors
 5 https://mirror.aarnet.edu.au         AU: Canberra
-6 https://ftp.swin.edu.au              AU: Melbourne
+6 https://mirror.vofr.net              USA: Virginia
 7 https://ftp.accum.se                 EU: Sweden
 8 https://mirrors.dotsrc.org           EU: Denmark
-9 https://void.webconverger.org      Asia: Singapore
-10 https://mirrors.bfsu.edu.cn       Asia: China
+9 https://mirror.freedif.org      Asia: Singapore
+10 https://mirrors.cicku.me       Globaly reachable
 11 https://ftp.lysator.liu.se          EU: Sweden
 12 https://mirror.yandex.ru            RU: Russia
-13 https://void.cijber.net             EU: Amsterdam, NL
-14 https://mirror.clarkson.edu        USA: New York
+13 https://void.sakamoto.pl             EU: Poland
+14 https://mirrors.lug.mtu.edu        USA: Michigan
 q for quit this firstrib_rootfs build
-
-https://repo-fi.voidlinux.org/
-https://mirrors.servercentral.com/voidlinux/
-
 
 Please make your choice '
 			read choice
 			case $choice in
 				'1'|'01') repo="https://repo-de.voidlinux.org";break;;
 				'2'|'02') repo="https://repo-fastly.voidlinux.org";break;;
-				'3'|'03') repo="https://mirrors.servercentral.com/voidlinux";break;;
+				'3'|'03') repo="https://mirrors.summithq.com/voidlinux";break;;
 				'4'|'04') repo="https://repo-fi.voidlinux.org";break;;
 				'5'|'05') repo="https://mirror.aarnet.edu.au/pub/voidlinux";break;;
-				'6'|'06') repo="https://ftp.swin.edu.au/voidlinux";break;;
+				'6'|'06') repo="https://mirror.vofr.net/voidlinux";break;;
 				'7'|'07') repo="https://ftp.accum.se/mirror/voidlinux";break;;
 				'8'|'08') repo="https://mirrors.dotsrc.org/voidlinux";break;;
-				'9'|'09') repo="https://void.webconverger.org";break;;
-				'10') repo="https://mirrors.bfsu.edu.cn/voidlinux";break;;
+				'9'|'09') repo="https://mirror.freedif.org/voidlinux";break;;
+				'10') repo="https://mirrors.cicku.me/voidlinux";break;;
 				'11') repo="https://ftp.lysator.liu.se/pub/voidlinux";break;;
 				'12') repo="https://mirror.yandex.ru/mirrors/voidlinux";break;;
-				'13') repo="https://void.cijber.net";break;;
-				'14') repo="https://mirror.clarkson.edu/voidlinux";break;;
+				'13') repo="https://void.sakamoto.pl";break;;
+				'14') repo="https://mirrors.lug.mtu.edu/voidlinux";break;;
 				'q'|'Q') echo "build terminated";exit 0;;
 				*) 
 					echo "The choice you made is not available."
@@ -272,7 +268,7 @@ _void_x86_64 (){
 	# wpa_passphrase <wifiSSID> <wifiPassword> >> /etc/wpa_supplicant/wpa_supplicant.conf
 	# wpa_supplicant -B -i <device> -c /etc/wpa_supplicant/wpa_supplicant.conf (option -B means run daemon in Background)
 	# Note well that the provided simple network script /usr/local/bin/wiakwifi does the above for you if you wish to use it
-	wget -c https://git.busybox.net/busybox/plain/examples/udhcp/simple.script -O etc/udhcpc/default.script && chmod +x etc/udhcpc/default.script
+	wget -c https://raw.githubusercontent.com/brgl/busybox/refs/heads/master/examples/udhcp/simple.script -O etc/udhcpc/default.script && chmod +x etc/udhcpc/default.script
 	sed -i 's/\$((metric++))/\$metric; metric=\$((metric+1))/' etc/udhcpc/default.script  # thanks rockedge for url of fix
 	# But this static busybox udhcpc needs default.script in /usr/share/udhcpc (unlike debian shared busybox):
 	mkdir -p usr/share/udhcpc && cp etc/udhcpc/default.script usr/share/udhcpc/default.script
@@ -289,9 +285,11 @@ _void_x86_64 (){
 	fi
 
 	# Install wiakwifi (can autostart on boot via /etc/profile/profile.d)
-	wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/wiakwifi -O usr/local/bin/wiakwifi && chmod +x usr/local/bin/wiakwifi
+#	wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/wiakwifi -O usr/local/bin/wiakwifi && chmod +x usr/local/bin/wiakwifi
+	wget -c https://gitlab.com/sofija.p2018/firstrib/-/blob/master/latest/build_system/wiakwifi?ref_type=heads -O usr/local/bin/wiakwifi && chmod +x usr/local/bin/wiakwifi
 	# Install wd_mount
-	wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/wd_mount -O usr/local/bin/wd_mount && chmod +x usr/local/bin/wd_mount
+#	wget -c https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/wd_mount -O usr/local/bin/wd_mount && chmod +x usr/local/bin/wd_mount
+	wget -c https://gitlab.com/sofija.p2018/firstrib/-/blob/master/latest/build_system/wd_mount?ref_type=heads -O usr/local/bin/wd_mount && chmod +x usr/local/bin/wd_mount
 	# cd to where we started this build (i.e. immediately outside of firstrib_rootfs):
 	cd ..
 
@@ -792,9 +790,14 @@ case "$distro" in
 	arch|Arch) :
 	;;
 	*)
-		busybox_repo="https://busybox.net/downloads/binaries/"
-		busybox_dir=`wget -q -O - $busybox_repo | sed 's/a href=\"//' |  grep -o -E "[^<>]*?i686-linux-musl" | sort -V | tail -n 1` # thanks fredx181
+# disabled for now cos slow to reach		busybox_repo="https://busybox.net/downloads/binaries/"
+# disabled for now cos slow to reach		busybox_dir=`wget -q -O - $busybox_repo | sed 's/a href=\"//' |  grep -o -E "[^<>]*?i686-linux-musl" | sort -V | tail -n 1` # thanks fredx181
+# disabled for now cos slow to reach		busybox_url="${busybox_repo}${busybox_dir}/busybox"
+        busybox_repo="https://busybox.net/downloads/binaries/"
+        busybox_dir=`wget -q -O - $busybox_repo | sed 's/a href=\"//' |  grep -o -E "[^<>]*?i686-linux-musl" | sort -V | tail -n 1` # thanks fredx181
 		busybox_url="${busybox_repo}${busybox_dir}/busybox"
+
+#		busybox_url="https://gitlab.com/firstrib/firstrib/-/raw/master/latest/build_system/upstream_bins/busybox"
 	;;
 esac
 case "$distro" in
